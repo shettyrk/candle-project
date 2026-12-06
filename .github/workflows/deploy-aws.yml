@@ -1,0 +1,75 @@
+name: Deploy a verified release to ECS
+on:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Commit SHA of an image pair published by the release workflow
+        required: true
+        type: string
+      environment:
+        description: GitHub deployment environment
+        required: true
+        type: environment
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+concurrency:
+  group: ecs-${{ inputs.environment }}
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      RELEASE_SHA: ${{ inputs.release_sha }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECR_PREFIX: ${{ vars.ECR_PREFIX }}
+      BACKEND_SERVICE: ${{ vars.BACKEND_SERVICE }}
+      FRONTEND_SERVICE: ${{ vars.FRONTEND_SERVICE }}
+    steps:
+      - name: Validate release reference
+        shell: bash
+        run: '[[ "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ ]]'
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Promote the published images and roll out the services
+        shell: bash
+        run: |
+          set -euo pipefail
+          account=$(aws sts get-caller-identity --query Account --output text)
+          registry="$account.dkr.ecr.$AWS_REGION.amazonaws.com"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+          for component in backend frontend; do
+            source="ghcr.io/${GITHUB_REPOSITORY,,}-$component:$RELEASE_SHA"
+            repository="$ECR_PREFIX-$component"
+            digest=$(aws ecr batch-get-image --repository-name "$repository" --image-ids imageTag="$RELEASE_SHA" --query 'images[0].imageId.imageDigest' --output text)
+            if [[ "$digest" == None || -z "$digest" ]]; then
+              docker pull "$source"
+              docker tag "$source" "$registry/$repository:$RELEASE_SHA"
+              docker push "$registry/$repository:$RELEASE_SHA"
+              digest=$(aws ecr describe-images --repository-name "$repository" --image-ids imageTag="$RELEASE_SHA" --query 'imageDetails[0].imageDigest' --output text)
+            fi
+            service="$FRONTEND_SERVICE"
+            if [[ "$component" == backend ]]; then service="$BACKEND_SERVICE"; fi
+            current=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$service" --query 'services[0].taskDefinition' --output text)
+            aws ecs describe-task-definition --task-definition "$current" --query taskDefinition >current.json
+            jq -e --arg name "$component" 'any(.containerDefinitions[]; .name==$name)' current.json >/dev/null
+            jq --arg name "$component" --arg image "$registry/$repository@$digest" '
+              del(.taskDefinitionArn,.revision,.status,.requiresAttributes,.compatibilities,.registeredAt,.registeredBy,.deregisteredAt)
+              | (.containerDefinitions[] | select(.name==$name) | .image)=$image
+            ' current.json >next.json
+            next=$(aws ecs register-task-definition --cli-input-json file://next.json --query 'taskDefinition.taskDefinitionArn' --output text)
+            aws ecs update-service --cluster "$ECS_CLUSTER" --service "$service" --task-definition "$next" >/dev/null
+            aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$service"
+            live=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$service" --query 'services[0].taskDefinition' --output text)
+            [[ "$live" == "$next" ]]
+          done

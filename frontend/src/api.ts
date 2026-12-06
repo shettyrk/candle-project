@@ -1,0 +1,217 @@
+import { create } from "zustand";
+import { QueryClient, useQuery } from "@tanstack/react-query";
+import type { Auth } from "./types";
+const guestKey = "glow-guest",
+  hint = "gw-session";
+export const client = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 20000 } },
+});
+export const useStore = create<{
+  auth: Auth | null;
+  setAuth: (value: Auth | null) => void;
+  message: string;
+  notify: (s: string) => void;
+}>((set) => ({
+  auth: null,
+  message: "",
+  setAuth: (auth) => {
+    if (auth) localStorage.setItem(hint, "1");
+    else localStorage.removeItem(hint);
+    set({ auth });
+  },
+  notify: (message) => set({ message }),
+}));
+function guest() {
+  let token = localStorage.getItem(guestKey);
+  if (!token) {
+    token = crypto.randomUUID();
+    localStorage.setItem(guestKey, token);
+  }
+  return token;
+}
+let refreshing: Promise<void> | undefined;
+export async function api<T>(
+  path: string,
+  method = "GET",
+  body?: unknown,
+  extra: Record<string, string> = {},
+  retry = true,
+): Promise<T> {
+  const auth = useStore.getState().auth;
+  const form = body instanceof FormData;
+  const headers: Record<string, string> = {
+    "X-Guest-Token": guest(),
+    "X-Store-Client": "browser",
+    ...extra,
+  };
+  if (body !== undefined && !form) headers["Content-Type"] = "application/json";
+  if (
+    auth &&
+    ![
+      "/auth/refresh",
+      "/auth/login",
+      "/auth/register",
+      "/auth/logout",
+      "/auth/forgot-password",
+      "/auth/reset-password",
+    ].includes(path)
+  )
+    headers.Authorization = "Bearer " + auth.accessToken;
+  const res = await fetch("/api/v1" + path, {
+    method,
+    credentials: "same-origin",
+    headers,
+    body:
+      body === undefined
+        ? undefined
+        : form
+          ? (body as FormData)
+          : JSON.stringify(body),
+  });
+  if (
+    res.status === 401 &&
+    auth &&
+    retry &&
+    ![
+      "/auth/login",
+      "/auth/register",
+      "/auth/refresh",
+      "/auth/logout",
+    ].includes(path)
+  ) {
+    const current = useStore.getState().auth;
+    if (current?.email !== auth.email)
+      throw new Error("Your session changed. Please try again.");
+    if (current.accessToken !== auth.accessToken)
+      return api(path, method, body, extra, false);
+    await renew();
+    if (useStore.getState().auth?.email !== auth.email)
+      throw new Error("Your session changed. Please try again.");
+    return api(path, method, body, extra, false);
+  }
+  const bodyText = await res.text();
+  let value;
+  try {
+    value = JSON.parse(bodyText);
+  } catch {
+    value = bodyText;
+  }
+  if (!res.ok)
+    throw new ApiError(
+      res.status,
+      value?.detail ||
+        value?.message ||
+        value?.error ||
+        "Request failed (" + res.status + ")",
+    );
+  return value as T;
+}
+export function useApi<T>(path: string, enabled = true) {
+  const auth = useStore((s) => s.auth);
+  return useQuery({
+    queryKey: [path, auth?.email ?? "guest"],
+    queryFn: () => api<T>(path),
+    enabled,
+  });
+}
+export async function update<T>(path: string, method: string, body?: unknown) {
+  const result = await api<T>(path, method, body);
+  await client.invalidateQueries();
+  return result;
+}
+export const rupees = (n: number | string | undefined) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+  }).format(Number(n || 0));
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+let epoch = 0;
+async function refreshBrowser(legacy?: string) {
+  const revision = epoch;
+  const execute = async () => {
+    if (revision !== epoch) return;
+    const user = await api<Auth>(
+      "/auth/refresh",
+      "POST",
+      legacy ? { refreshToken: legacy } : undefined,
+      {},
+      false,
+    );
+    if (revision === epoch) useStore.getState().setAuth(user);
+  };
+  if (typeof navigator !== "undefined" && navigator.locks)
+    await navigator.locks.request("gw-rotate", execute);
+  else await execute();
+}
+function renew(legacy?: string) {
+  refreshing ??= refreshBrowser(legacy)
+    .catch((e) => {
+      if (e instanceof ApiError && e.status === 401) {
+        useStore.getState().setAuth(null);
+        client.clear();
+      }
+      throw e;
+    })
+    .finally(() => {
+      refreshing = undefined;
+    });
+  return refreshing;
+}
+let starting: Promise<void> | undefined;
+export function initializeSession() {
+  starting ??= (async () => {
+    const old = sessionStorage.getItem("glow-auth");
+    let legacy: string | undefined;
+    if (old) {
+      sessionStorage.removeItem("glow-auth");
+      try {
+        legacy = JSON.parse(old).refreshToken;
+      } catch {
+        /* stale storage */
+      }
+    }
+    if (!legacy && !localStorage.getItem(hint)) return;
+    try {
+      await renew(legacy);
+      const state = useStore.getState();
+      if (!state.auth) return;
+      const identity = await api<Partial<Auth>>("/auth/me");
+      if (useStore.getState().auth)
+        state.setAuth({ ...useStore.getState().auth!, ...identity });
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 401)) {
+        starting = undefined;
+        throw e;
+      }
+    }
+  })();
+  return starting;
+}
+export async function logoutSession() {
+  await api("/auth/logout", "POST");
+  epoch++;
+  useStore.getState().setAuth(null);
+  client.clear();
+}
+
+export async function downloadDocument(path: string, filename: string) {
+  const text = await api<string>(path);
+  const url = URL.createObjectURL(
+    new Blob([text], { type: "text/plain;charset=utf-8" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

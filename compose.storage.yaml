@@ -1,0 +1,52 @@
+services:
+  storage-identity:
+    image: python:3.13-alpine
+    volumes: [storage-config:/config]
+    environment:
+      STORAGE_KEY: ${S3_ACCESS_KEY:?Set a local storage access key}
+      STORAGE_SECRET: ${S3_SECRET_KEY:?Set a local storage secret}
+      STORAGE_BUCKET: ${S3_BUCKET:?Set the product image bucket}
+    command:
+      - python
+      - -c
+      - |
+        import json, os
+        from pathlib import Path
+        bucket = os.environ["STORAGE_BUCKET"]
+        identity = {"name":"product-images","credentials":[{"accessKey":os.environ["STORAGE_KEY"],"secretKey":os.environ["STORAGE_SECRET"]}],"actions":["Read:"+bucket,"Write:"+bucket,"List:"+bucket]}
+        path = Path("/config/identity.json")
+        path.write_text(json.dumps({"identities":[identity]}))
+        os.chown(path,1000,1000)
+        path.chmod(0o400)
+  object-storage:
+    image: chrislusf/seaweedfs:4.06
+    command: ["mini","-dir=/data","-s3.config=/config/identity.json","-admin.ui=false","-webdav=false"]
+    depends_on:
+      storage-identity: {condition: service_completed_successfully}
+    volumes: [object-data:/data, storage-config:/config:ro]
+    healthcheck:
+      test: ["CMD","wget","-qO","/dev/null","http://127.0.0.1:9333/cluster/status"]
+      interval: 4s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  create-bucket:
+    image: chrislusf/seaweedfs:4.06
+    depends_on:
+      object-storage: {condition: service_healthy}
+    environment:
+      STORAGE_BUCKET: ${S3_BUCKET:?Set the product image bucket}
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        case "$$STORAGE_BUCKET" in ""|*[!a-z0-9.-]*) exit 1;; esac
+        echo "s3.bucket.create -name $$STORAGE_BUCKET" | weed shell -master=object-storage:9333
+  backend:
+    environment:
+      S3_ENDPOINT: http://object-storage:8333
+      IMAGE_BASE_URL: /images
+    depends_on:
+      create-bucket: {condition: service_completed_successfully}
+volumes:
+  object-data:
+  storage-config:
