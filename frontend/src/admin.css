@@ -1,0 +1,166 @@
+.admin-shell {
+  --ink: #22302d;
+  --line: #d9dfdb;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: 100vh;
+  background: #f3f5f3;
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+}
+.admin-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: #21332e;
+  color: white;
+  overflow: auto;
+  padding: 24px 18px;
+}
+.admin-brand,
+.admin-bar,
+.view-store,
+.admin-search,
+.crumb,
+.crumb span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-brand {
+  font:
+    26px Georgia,
+    serif;
+}
+.admin-sidebar small {
+  display: block;
+  margin: 10px 0 24px;
+  color: #e1d0b4;
+  letter-spacing: 0.12em;
+}
+.admin-sidebar nav {
+  display: block;
+}
+.admin-sidebar h2 {
+  font: 600 0.74rem system-ui;
+  color: #b4c6bc;
+  margin: 18px 10px 5px;
+}
+.admin-sidebar nav a {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 5px;
+}
+.admin-sidebar nav a.active,
+.admin-sidebar nav a:hover {
+  background: #395348;
+  color: white;
+}
+.admin-bar {
+  background: white;
+  padding: 10px 22px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.admin-search {
+  position: relative;
+  flex: 1;
+}
+.admin-search input {
+  max-width: 540px;
+}
+.admin-control {
+  position: relative;
+}
+.admin-pop {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: min(280px, 80vw);
+  padding: 14px;
+  background: white;
+  box-shadow: 0 6px 28px #22302d25;
+  border: 1px solid var(--line);
+  z-index: 7;
+}
+.admin-search .admin-pop {
+  left: 0;
+}
+.admin-pop a {
+  display: block;
+  padding: 8px 0;
+}
+.admin-work {
+  min-width: 0;
+}
+.admin-work main {
+  padding: 24px clamp(14px, 3vw, 48px);
+}
+.admin-page {
+  padding: 22px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.admin-page h1,
+.admin-page h2 {
+  font-family: system-ui, sans-serif;
+}
+.admin-page h1 {
+  font-size: 2rem;
+  text-transform: capitalize;
+}
+.crumb {
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  margin-bottom: 18px;
+}
+.condensed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.condensed .admin-sidebar {
+  display: none;
+}
+.access-state {
+  padding: 10vh 8vw;
+}
+.admin-shell :focus-visible {
+  outline: 3px solid #aa7531;
+  outline-offset: 2px;
+}
+@media (max-width: 800px) {
+  .admin-shell {
+    display: block;
+  }
+  .admin-sidebar {
+    display: none;
+  }
+  .drawer-open .admin-sidebar {
+    display: block;
+    position: fixed;
+    z-index: 9;
+    top: 62px;
+    bottom: 0;
+    height: auto;
+    width: 235px;
+  }
+  .admin-bar {
+    gap: 6px;
+    padding: 8px;
+  }
+  .admin-work main {
+    padding: 12px;
+  }
+  .admin-page {
+    padding: 12px;
+  }
+  .view-store {
+    font-size: 0.75rem;
+  }
+  .admin-search input {
+    min-width: 0;
+    width: 100%;
+  }
+}

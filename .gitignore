@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+**/node_modules/
+**/dist/
+**/target/
+*.log
+frontend/tests/.compiled-tests.mjs
+.idea/
+.aws/
+.codex/
+.agents/
+artifacts/
+*.bundle
+*.pem
+*.key

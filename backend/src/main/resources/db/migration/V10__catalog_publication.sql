@@ -1,0 +1,10 @@
+alter table products add column status text;
+update products set status=case when active then 'ACTIVE' else 'ARCHIVED' end;
+alter table products alter column status set default 'ACTIVE', alter column status set not null;
+alter table products add constraint product_publication check(status in ('DRAFT','ACTIVE','ARCHIVED') and active=(status='ACTIVE'));
+create index products_status_updated on products(status,updated_at desc);
+create table collections(id bigserial primary key,slug text unique not null,name text not null,description text not null default '',active boolean not null default true);
+create table collection_products(collection_id bigint references collections on delete cascade,product_id bigint references products,primary key(collection_id,product_id));
+create index collection_products_product on collection_products(product_id);
+insert into collections(slug,name) select slug,name from categories;
+insert into collection_products select c.id,p.id from products p join categories k on k.id=p.category_id join collections c on c.slug=k.slug;
