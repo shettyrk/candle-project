@@ -1,9 +1,16 @@
 .git
+.github
+.idea
+.vscode
 .env
 .env.*
 **/node_modules
 **/target
 **/dist
+docs
+artifacts
+*.bundle
+*.md
 .agents
 .codex
 .aws
