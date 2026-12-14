@@ -33,7 +33,7 @@ Cash on delivery is enabled in the sample configuration. A fresh store applies a
 | `backend/src/main/resources/db/migration` | Ordered PostgreSQL migrations, catalog seed and read model |
 | `frontend/src` | Storefront, account, checkout and admin React routes, API client and validation |
 | `frontend/public/images` | Local optimized WebP studio imagery and product details |
-| `deploy` | Nginx, the Oracle deployment agent, and HTTP/browser acceptance scripts |
+| `deploy` | Nginx, the Oracle deployment agent, the go-live preflight, and HTTP/browser acceptance scripts |
 | `.github/workflows` | CI, image releases and manual ECS rollout (see [CI/CD](#cicd)) |
 | `docs` | Architecture, rollout instructions and verification checklist |
 
@@ -53,7 +53,7 @@ The runtime script produces `backend/target/runtime/store.jar` and its runtime d
 
 The integration suite starts PostgreSQL and Redis with Testcontainers. CI requires the database suite to execute. On a **disposable seeded Compose store**, `python3 deploy/smoke.py` submits a real COD order, reserves a product and checks idempotent retry. Verification results and outstanding release checks are in [the test report](docs/TEST_REPORT.md). Historical planning and audit notes are kept in [`docs/archive`](docs/archive).
 
-Deploy to a single Oracle Cloud instance with the [OCI setup and recovery guide](docs/ORACLE_DEPLOYMENT.md).
+Deploy to a single Oracle Cloud instance with the [OCI setup and recovery guide](docs/ORACLE_DEPLOYMENT.md). Before taking real orders, follow the [go-live checklist](docs/GO_LIVE.md) and run `python3 deploy/preflight.py --env /opt/glow/.env --origin https://your-domain --razorpay`.
 
 ## CI/CD
 

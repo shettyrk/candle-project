@@ -136,6 +136,17 @@ abstract class StoreWorkflowContract {
         http.perform(post("/api/v1/payments/webhook").contentType("application/json").content(bytes)
         .header("X-Razorpay-Event-Id", event).header("X-Razorpay-Signature", HexFormat.of().formatHex(hmac.doFinal(bytes)))).andExpect(status().isOk());
     }
+    @Test void webhookAcknowledgesPaymentsFromOtherSourcesWithoutChanges() throws Exception {
+        long payments = db.queryForObject("select count(*) from payments", Long.class);
+        long refunds = db.queryForObject("select count(*) from refunds", Long.class);
+        String foreign = UUID.randomUUID().toString().replace("-", "");
+        signedEvent(json.writeValueAsBytes(Map.of("event", "payment.captured", "payload", Map.of("payment", Map.of("entity", Map.of(
+        "id", "pay_"+foreign, "order_id", "order_"+foreign, "amount", 50000, "currency", "INR", "status", "captured"))))), UUID.randomUUID().toString());
+        signedEvent(json.writeValueAsBytes(Map.of("event", "refund.processed", "payload", Map.of("refund", Map.of("entity", Map.of(
+        "id", "rfnd_"+foreign, "payment_id", "pay_"+foreign, "amount", 50000))))), UUID.randomUUID().toString());
+        assertEquals(payments, db.queryForObject("select count(*) from payments", Long.class));
+        assertEquals(refunds, db.queryForObject("select count(*) from refunds", Long.class));
+    }
     @Test void captureAfterDeadlineBeforeCleanupQueuesRefund() throws Exception {
         var id=pendingOrder(4);
         db.update("update orders set expires_at=now()-interval '1 second' where id=?",id);
