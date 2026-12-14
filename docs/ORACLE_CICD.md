@@ -22,7 +22,7 @@ gh repo create shettyrk/candle-project --private --source=. --remote=origin --pu
 
 If you already have the project in a Git working tree with these changes committed on main, run just the `gh repo create` command there after checking `git remote -v`. If GitHub already created the intended repository, verify its owner and contents and use its HTTPS URL as `origin`, then `git push -u origin main`. Preserve existing remote history if Git reports divergence.
 
-In **Settings → Actions → General**, enable Actions and allow the GitHub-owned and Docker actions used in the workflows. Confirm the default branch is main. The Oracle workflow uses read-only repository permissions. The existing tag-only package job has separate package publication permissions.
+In **Settings → Actions → General**, enable Actions and allow the GitHub-owned and Docker actions used in the workflows. Confirm the default branch is main. The Oracle workflow uses read-only repository permissions. Image publication to GHCR runs in the separate `release.yml` workflow with its own package permissions.
 
 ## 2. Apply the branch rules
 

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       release_sha:
-        description: Commit SHA of an image pair published by the release workflow
+        description: Commit SHA of an image pair published by the Release images workflow
         required: true
         type: string
       environment:

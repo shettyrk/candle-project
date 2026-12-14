@@ -1,6 +1,6 @@
 # Historical implementation baseline
 
-This record describes the initial build. The current audit results and remaining work are maintained in [TEST_REPORT.md](TEST_REPORT.md) and [FEATURE_MATRIX.md](FEATURE_MATRIX.md).
+This record describes the initial build. The current audit results and remaining work are maintained in [TEST_REPORT.md](../TEST_REPORT.md) and [FEATURE_MATRIX.md](../FEATURE_MATRIX.md).
 
 # Implementation and verification checklist
 
