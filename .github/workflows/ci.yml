@@ -5,6 +5,19 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: glow
+          POSTGRES_USER: glow
+          POSTGRES_PASSWORD: ci-store
+        ports: ['5432/tcp']
+        options: --health-cmd "pg_isready -U glow" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379/tcp']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -17,12 +30,20 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: mvn -B -f backend/pom.xml verify
+      - name: Verify backend against disposable services
+        env:
+          GLOW_DISPOSABLE_TEST_STORE: 'true'
+          DATABASE_URL: jdbc:postgresql://localhost:${{ job.services.postgres.ports[5432] }}/glow
+          DB_PASSWORD: ci-store
+          REDIS_PORT: ${{ job.services.redis.ports[6379] }}
+          JWT_SECRET: disposable-ci-test-secret-for-store-verification
+        run: mvn -B -f backend/pom.xml '-Dtest=*Test,ProvisionedStoreIT,!StoreIntegrationTest' verify
       - name: Require integration tests to execute
-        run: python3 -c "import xml.etree.ElementTree as E; r=E.parse('backend/target/surefire-reports/TEST-com.glowandwick.StoreIntegrationTest.xml').getroot(); assert int(r.get('tests'))>=10 and r.get('skipped')=='0'"
+        run: python3 -c "import xml.etree.ElementTree as E; r=E.parse('backend/target/surefire-reports/TEST-com.glowandwick.ProvisionedStoreIT.xml').getroot(); assert int(r.get('tests'))>=10 and r.get('skipped')=='0'"
       - working-directory: frontend
         run: npm ci && npm test && npm run build
       - name: Exercise the Compose storefront
+        id: storefront
         run: |
           cp .env.example .env
           sed -i "s/^DB_PASSWORD=$/DB_PASSWORD=$(openssl rand -hex 32)/;s/^JWT_SECRET=$/JWT_SECRET=$(openssl rand -hex 32)/;s/^REDIS_PASSWORD=$/REDIS_PASSWORD=$(openssl rand -hex 32)/" .env
@@ -50,7 +71,7 @@ jobs:
         with:
           name: portal-screenshots
           path: artifacts/portals/
-      - if: always()
+      - if: always() && steps.storefront.outcome != 'skipped'
         run: docker compose -f compose.yaml -f compose.storage.yaml down -v
   publish:
     needs: test
