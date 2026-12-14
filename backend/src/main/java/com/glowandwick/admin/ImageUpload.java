@@ -38,7 +38,7 @@ class ImageUpload {
         }
         UUID id=UUID.randomUUID();
         String key = "products/"+id+".png";
-        client().putObject(PutObjectArgs.builder().bucket(bucket).object(key).stream(new ByteArrayInputStream(bytes), bytes.length, -1).contentType("image/png").build());
+        client().putObject(PutObjectArgs.builder().bucket(bucket).object(key).stream(new ByteArrayInputStream(bytes), (long) bytes.length, null).contentType("image/png").build());
         return Map.of("url", base.equals("/images")?"/images/upload-"+id+".png":base.replaceAll("/$", "")+"/"+key);
     }
     private MinioClient client(){return MinioClient.builder().endpoint(endpoint).credentials(access,secret).build();}
