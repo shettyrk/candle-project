@@ -154,3 +154,42 @@ jobs:
           name: oracle-${{ github.sha }}
           path: store.tar.gz
           retention-days: 30
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    concurrency:
+      group: oci-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check deployment inputs
+        run: |
+          test -s compose.yaml
+          test ! -e .env
+      - name: Send exact commit and build on ARM server
+        shell: bash
+        env:
+          HOST: ${{ secrets.OCI_HOST }}
+          USERNAME: ${{ secrets.OCI_USER }}
+          KEY: ${{ secrets.OCI_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.OCI_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' "$KEY" > "$tmp/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$tmp/hosts"
+          unset KEY
+          git archive "$GITHUB_SHA" | ssh -T -i "$tmp/key" -o IdentitiesOnly=yes \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$tmp/hosts" "$USERNAME@$HOST" \
+            "bash ~/hosting/bin/deploy candle-project $GITHUB_SHA"
