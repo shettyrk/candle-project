@@ -46,6 +46,11 @@ services:
       retries: 20
     restart: unless-stopped
   frontend:
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     build:
       context: .
       dockerfile: frontend/Dockerfile
