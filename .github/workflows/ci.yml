@@ -88,7 +88,9 @@ jobs:
   e2e:
     name: Compose stack and browser acceptance
     needs: [backend, frontend]
-    runs-on: ubuntu-latest
+    # Playwright 1.55 cannot install Chromium on Ubuntu 26.04 (current ubuntu-latest).
+    # Move to ubuntu-latest together with a Playwright upgrade that supports it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
