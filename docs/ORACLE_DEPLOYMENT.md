@@ -236,4 +236,4 @@ Repeat the public checks. For a schema-compatible rollback, rebuild and start th
 | Upload returns 503, 403 or an unreadable URL | Check the bucket, customer key, home-region endpoint, IAM scope and exact `IMAGE_BASE_URL=/images`. Try a JPEG/PNG under 5 MB and 12 megapixels. |
 | Reset email or payment callback fails | Verify SMTP STARTTLS and sender authorization, public `STORE_URL`, webhook delivery status and the signing secret for the active Razorpay mode. Inspect logs locally and redact credentials and customer data before sharing. |
 
-After the first healthy deployment, enable [automatic deployments from GitHub main](ORACLE_CICD.md).
+After the first healthy deployment, enable [automatic deployments from GitHub main](ORACLE_CICD.md), then work through the [go-live checklist](GO_LIVE.md) before taking real orders.

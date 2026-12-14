@@ -148,7 +148,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Archive the tested revision
-        run: git archive --format=tar.gz --output=store.tar.gz "$GITHUB_SHA" backend frontend deploy/nginx.conf compose.yaml .dockerignore
+        run: git archive --format=tar.gz --output=store.tar.gz "$GITHUB_SHA" backend frontend deploy/nginx.conf deploy/preflight.py compose.yaml .dockerignore
       - uses: actions/upload-artifact@v7
         with:
           name: oracle-${{ github.sha }}

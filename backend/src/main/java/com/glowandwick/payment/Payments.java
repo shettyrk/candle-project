@@ -62,12 +62,19 @@ public class Payments {
         var body = json.readTree(raw);
         var payload = body.path("payload");
         if (db.update("insert into payment_events(event_id) values (?) on conflict do nothing", event) == 0)return;
+        // The merchant account can also carry payments this store never created (payment links,
+        // another site). Acknowledge those with 2xx: Razorpay retries failed deliveries and
+        // disables a webhook that keeps failing, which would stop this store's own captures.
         switch (body.path("event").asText()) {
-            case "payment.captured", "order.paid" -> capture(payload.path("payment").path("entity"));
+            case "payment.captured", "order.paid" -> {
+                var entity = payload.path("payment").path("entity");
+                if (ours("gateway_order_id", entity.path("order_id").asText())) capture(entity);
+            }
             case "payment.failed" -> failed(payload.path("payment").path("entity"));
             case "refund.processed", "refund.failed" -> {
                 var refund = payload.path("refund").path("entity");
                 String ref=refund.path("id").asText(),payment=refund.path("payment_id").asText();
+                if (!ours("gateway_payment_id", payment)) break;
                 long amount=refund.path("amount").asLong(-1);
                 boolean processed = "refund.processed".equals(body.path("event").asText());
                 var partial=db.queryForList("select r.order_id from partial_refunds r join payments p using(order_id) where r.gateway_id=? and p.gateway_payment_id=? and r.amount*100=?",UUID.class,ref,payment,amount);
@@ -88,6 +95,15 @@ public class Payments {
             default -> {
             }
         }
+    }
+    private boolean ours(String column, String reference) {
+        if (reference.isBlank()) return false;
+        String sql = switch (column) {
+            case "gateway_order_id" -> "select exists(select 1 from payments where gateway_order_id=?)";
+            case "gateway_payment_id" -> "select exists(select 1 from payments where gateway_payment_id=?)";
+            default -> throw new IllegalArgumentException(column);
+        };
+        return Boolean.TRUE.equals(db.queryForObject(sql, Boolean.class, reference));
     }
     private void failed(JsonNode p) {
         if (!"failed".equals(p.path("status").asText()))throw new ResponseStatusException(BAD_REQUEST, "Invalid failed payment event");
