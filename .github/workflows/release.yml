@@ -69,6 +69,8 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
+          # Maven Central rate-limits GitHub-hosted runners; see ci.yml.
+          build-args: MAVEN_MIRROR=https://maven-central.storage-download.googleapis.com/maven2
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.event.workflow_run.head_sha }}
