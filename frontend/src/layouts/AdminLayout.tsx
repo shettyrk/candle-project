@@ -209,7 +209,7 @@ export function AdminLayout() {
             {parts.map((x, i) => (
               <span key={i}>
                 <ChevronRight size={14} />
-                {title(x)}
+                {/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(x) ? "#" + x.slice(0, 8).toUpperCase() : title(x)}
               </span>
             ))}
           </nav>

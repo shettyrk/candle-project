@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -14,6 +15,7 @@ import {
   update,
   useApi,
   useStore,
+  statusLabel,
 } from "./api";
 import {
   Card,
@@ -620,6 +622,9 @@ export function Checkout() {
     [method, setMethod] = useState("STANDARD"),
     [code, setCode] = useState(sessionStorage.getItem("coupon") || ""),
     [coupon, apply] = useState(code),
+    // Once the order exists the cart is empty; re-quoting it with the used
+    // coupon would fail with 422, so the quote stops refreshing.
+    [orderPlaced, setOrderPlaced] = useState(false),
     q = useApi<Cart>(
       "/cart?deliveryMethod=" +
         method +
@@ -627,9 +632,25 @@ export function Checkout() {
         giftWrap +
         "&couponCode=" +
         encodeURIComponent(coupon),
+      !orderPlaced,
     ),
     a = useAction(),
     nav = useNavigate();
+  if (q.data && !q.data.items.length)
+    return (
+      <section className="section">
+        <Heading>Checkout</Heading>
+        <Empty title="Your bag is empty">
+          <ShoppingBag />
+          <p>Add a candle to your bag before checking out.</p>
+          <p>
+            <Link className="under" to="/shop">
+              Shop candles
+            </Link>
+          </p>
+        </Empty>
+      </section>
+    );
   return (
     <section className="section">
       <Heading>Checkout</Heading>
@@ -676,6 +697,7 @@ export function Checkout() {
               ["checkout-key", "checkout-input", "coupon"].forEach((k) =>
                 sessionStorage.removeItem(k),
               );
+              flushSync(() => setOrderPlaced(true));
               await client.invalidateQueries();
               nav("/orders/" + o.id);
             });
@@ -723,7 +745,12 @@ export function Checkout() {
               checked={giftWrap}
               onChange={(e) => setGiftWrap(e.target.checked)}
             />{" "}
-            Gift wrapping {opts.data ? rupees(opts.data.giftWrapFee) : ""}
+            Gift wrapping{" "}
+            {opts.data
+              ? Number(opts.data.giftWrapFee) > 0
+                ? rupees(opts.data.giftWrapFee)
+                : "(free)"
+              : ""}
           </label>
           <label>
             Gift message (optional)
@@ -862,11 +889,11 @@ export function OrderView() {
             )}
           {q.data.partialRefunds?.map((r) => (
             <p key={r.id}>
-              Partial refund · {rupees(r.amount)} · {r.status}
+              Partial refund · {rupees(r.amount)} · {statusLabel(r.status)}
             </p>
           ))}
-          {q.data.refundStatus && <p>Refund status · {q.data.refundStatus}</p>}
-          <h2>{q.data.status.replaceAll("_", " ")}</h2>
+          {q.data.refundStatus && <p>Refund status · {statusLabel(q.data.refundStatus)}</p>}
+          <h2>{statusLabel(q.data.status)}</h2>
           {q.data.items?.map((l, i) => (
             <p key={i}>
               {l.name} · {l.variantName} {l.inscription && "· " + l.inscription}{" "}
@@ -896,7 +923,7 @@ export function OrderView() {
               <summary>Order timeline</summary>
               {q.data.timeline.map((event, i) => (
                 <p key={i}>
-                  {new Date(event.created_at).toLocaleString()} · {event.status}
+                  {new Date(event.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {statusLabel(event.status)}
                 </p>
               ))}
             </details>
