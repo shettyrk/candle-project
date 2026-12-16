@@ -1203,8 +1203,11 @@ function Orders() {
           className="admin-row secondary"
           key={o.id}
           onClick={() => nav("/admin/orders/" + o.id)}
+          title={"Order " + o.id}
         >
-          {shortId(o.id)} ·{" "}
+          {/* Full ID stays in the accessible name so pasted IDs can be matched. */}
+          <span className="sr-only">Order {o.id} </span>
+          <span aria-hidden="true">{shortId(o.id)}</span> ·{" "}
           {new Date(o.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
           {o.email} · {statusLabel(o.status)} · {o.paymentMethod === "COD" ? "Cash on delivery" : "Razorpay"} ·{" "}
           {rupees(o.total)}
