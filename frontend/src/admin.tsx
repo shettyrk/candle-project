@@ -16,11 +16,57 @@ import {
   update,
   useApi,
   useStore,
+  statusLabel,
+  shortId,
 } from "./api";
 import { Feedback, Heading, useAction } from "./ui";
 import { StatusPage } from "./routes/guards";
 import type { Category, Id, Order, Page, Product, Options, Variant } from "./types";
 type Row = Record<string, string | number | boolean | null>;
+const labels: Record<string, string> = {
+  slug: "URL slug",
+  fragrance: "Fragrance notes",
+  comparePrice: "Compare-at price (₹)",
+  seoTitle: "SEO title",
+  seoDescription: "SEO description",
+  price: "Price (₹)",
+  standardFee: "Standard delivery fee (₹)",
+  expressFee: "Express delivery fee (₹)",
+  giftWrapFee: "Gift wrap fee (₹)",
+  freeShippingThreshold: "Free shipping on orders above (₹)",
+  taxRate: "Tax rate (%)",
+  code: "Coupon code",
+  value: "Discount value",
+  minOrder: "Minimum order (₹)",
+  min_order: "Minimum order (₹)",
+  maxDiscount: "Maximum discount (₹)",
+  max_discount: "Maximum discount (₹)",
+  usageLimit: "Total uses allowed",
+  perCustomerLimit: "Uses per customer",
+  startsAt: "Starts",
+  expiresAt: "Expires",
+  first_order: "First order only",
+  id: "ID",
+};
+/** Human label for an API field name such as waxType or min_order. */
+function label(key: string) {
+  if (labels[key]) return labels[key];
+  const words = key.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+/** Readable table value: Yes/No, local date-time, and a dash for empty. */
+function cell(value: Row[string] | undefined, key = "") {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "string" && /status|type|kind|method/i.test(key) && /^[A-Z]+(_[A-Z]+)*$/.test(value))
+    return statusLabel(value);
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
+    const date = new Date(value);
+    if (!Number.isNaN(date.getTime()))
+      return date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  }
+  return String(value);
+}
 export function Admin() {
   const records: Record<string, string> = {
     inventory: "inventory",
@@ -262,7 +308,7 @@ function Table({ rows }: { rows: Row[] }) {
         <thead>
           <tr>
             {Object.keys(rows[0]).map((k) => (
-              <th key={k}>{k.replaceAll("_", " ")}</th>
+              <th key={k}>{label(k)}</th>
             ))}
           </tr>
         </thead>
@@ -270,7 +316,7 @@ function Table({ rows }: { rows: Row[] }) {
           {rows.map((row, i) => (
             <tr key={i}>
               {Object.keys(rows[0]).map((k) => (
-                <td key={k}>{String(row[k] ?? "")}</td>
+                <td key={k}>{cell(row[k], k)}</td>
               ))}
             </tr>
           ))}
@@ -629,8 +675,20 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
               );
             }}
           >
-            <input name="name" required placeholder="Category name" />
-            <input name="slug" required placeholder="category-slug" />
+            <label>
+              Category name
+              <input name="name" required />
+            </label>
+            <label>
+              URL slug
+              <input
+                name="slug"
+                required
+                placeholder="category-slug"
+                pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                title="Lowercase letters and numbers, joined by hyphens"
+              />
+            </label>
             <CategoryDetails/><button>Save category</button>
           </form>
         </details>
@@ -775,7 +833,7 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
             />
             <strong>{p.name}</strong>
             <span>
-              {p.status} · {rupees(p.price)}
+              {statusLabel(p.status)} · {rupees(p.price)}
             </span>
             <button
               className="secondary"
@@ -886,10 +944,18 @@ function ProductEditor({
             "seoDescription",
           ] as const
         ).map((k) => (
-          <label key={k}>
-            {k}
+          <label key={k} className={k === "description" ? "wide" : undefined}>
+            {label(k)}
+            {k === "description" ? (
+              <textarea name={k} defaultValue={p?.[k] || ""} required rows={4} />
+            ) : (
             <input
               name={k}
+              type={k === "comparePrice" ? "number" : "text"}
+              pattern={k === "slug" ? "[a-z0-9]+(-[a-z0-9]+)*" : undefined}
+              title={k === "slug" ? "Lowercase letters and numbers, joined by hyphens" : undefined}
+              min={k === "comparePrice" ? 0 : undefined}
+              step={k === "comparePrice" ? "0.01" : undefined}
               defaultValue={p?.[k] || ""}
               required={[
                 "name",
@@ -899,6 +965,7 @@ function ProductEditor({
                 "waxType",
               ].includes(k)}
             />
+            )}
           </label>
         ))}
         <label>
@@ -1028,7 +1095,7 @@ function ProductEditor({
         <div className="fields" key={i}>
           {(["name", "price", "stock"] as const).map((k) => (
             <label key={k}>
-              {k}
+              {k === "name" ? "Variant name" : label(k)}
               <input
                 type={k === "name" ? "text" : "number"}
                 min={k === "price" ? 0.01 : 0}
@@ -1137,9 +1204,15 @@ function Orders() {
           key={o.id}
           onClick={() => nav("/admin/orders/" + o.id)}
         >
-          {o.id} · {o.status} · {rupees(o.total)}
+          {shortId(o.id)} ·{" "}
+          {new Date(o.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+          {o.email} · {statusLabel(o.status)} · {o.paymentMethod === "COD" ? "Cash on delivery" : "Razorpay"} ·{" "}
+          {rupees(o.total)}
         </button>
       ))}
+      {rows.data && !rows.data.items.length && (
+        <p>{q || Object.values(filters).some(Boolean) ? "No orders match these filters." : "No orders yet."}</p>
+      )}
       <div className="inline">
         <button disabled={!page} onClick={() => setPage(page - 1)}>
           Previous
@@ -1153,11 +1226,12 @@ function Orders() {
       </div>
       {id && detail.data && (
         <div className="panel">
-          <h2>Order {id.slice(0, 8)}</h2>
+          <h2>Order {shortId(id)}</h2>
           <p>
-            {detail.data.email} · {detail.data.orderStatus} · Payment{" "}
-            {detail.data.financialStatus} · Fulfillment{" "}
-            {detail.data.fulfillmentStatus}
+            {detail.data.email} · {statusLabel(detail.data.orderStatus)} · Payment{" "}
+            {statusLabel(detail.data.financialStatus).toLowerCase()} · Fulfillment{" "}
+            {statusLabel(detail.data.fulfillmentStatus).toLowerCase()} ·{" "}
+            {detail.data.paymentMethod === "COD" ? "Cash on delivery" : "Razorpay"}
           </p>
           <div className="fields">
             {(["shippingAddress", "billingAddress"] as const).map((k) => {
@@ -1187,7 +1261,7 @@ function Orders() {
             )}
           {detail.data.partialRefunds?.map((r) => (
             <div className="admin-row" key={r.id}>
-              {rupees(r.amount)} · {r.reason} · {r.status}
+              {rupees(r.amount)} · {r.reason} · {statusLabel(r.status)}
               {r.status === "REQUESTED" && (
                 <button
                   disabled={a.busy}
@@ -1211,14 +1285,56 @@ function Orders() {
               )}
             </div>
           ))}
-          <Table rows={(detail.data.items || []) as unknown as Row[]} />
-          <dl>{(["subtotal","discount","shipping","giftWrapFee","tax","total"] as const).map(key=><div key={key}><dt>{key==="giftWrapFee"?"Gift wrapping":key}</dt><dd>{rupees(detail.data?.[key]??0)}</dd></div>)}</dl>
+          <div className="overflow">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Variant</th>
+                  <th>Label text</th>
+                  <th>SKU</th>
+                  <th>Qty</th>
+                  <th>Price</th>
+                  <th>Line total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(detail.data.items || []).map((item, i) => {
+                  const raw = item as unknown as Row;
+                  return (
+                    <tr key={i}>
+                      <td>{item.name}</td>
+                      <td>{item.variantName}</td>
+                      <td>{item.inscription || "—"}</td>
+                      <td>{cell(raw.skuSnapshot ?? raw.sku_snapshot ?? raw.sku)}</td>
+                      <td>{item.quantity}</td>
+                      <td>{rupees(item.price)}</td>
+                      <td>{rupees(item.price * item.quantity)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <dl>
+            {(["subtotal", "discount", "shipping", "giftWrapFee", "tax", "total"] as const).map((key) => (
+              <div key={key}>
+                <dt>
+                  {{ subtotal: "Subtotal", discount: "Discount", shipping: "Shipping", giftWrapFee: "Gift wrapping", tax: "Tax", total: "Total" }[key]}
+                </dt>
+                <dd>
+                  {key === "discount" && Number(detail.data?.discount) > 0 ? "−" : ""}
+                  {rupees(detail.data?.[key] ?? 0)}
+                </dd>
+              </div>
+            ))}
+          </dl>
           {detail.data.giftMessage && <p>Gift message · {detail.data.giftMessage}</p>}
           {detail.data.trackingNumber && <p>{detail.data.carrier} · {detail.data.trackingNumber}</p>}
           <h3>Order timeline</h3>
-          <ol>{detail.data.timeline?.map((event,i)=><li key={i}>{new Date(event.created_at).toLocaleString()} · {event.status}</li>)}</ol>
+          <ol>{detail.data.timeline?.map((event,i)=><li key={i}>{new Date(event.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {statusLabel(event.status)}</li>)}</ol>
           <h3>Internal notes</h3>
-          {detail.data.supportNotes?.map((note,i)=><p key={i}>{note.body}<br/><small>{note.author} · {new Date(note.created_at).toLocaleString()}</small></p>)}
+          {detail.data.supportNotes?.map((note,i)=><p key={i}>{note.body}<br/><small>{note.author} · {new Date(note.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</small></p>)}
           <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget,body=new FormData(form).get("body");a.run(async()=>{await update("/admin/orders/"+id+"/notes","POST",{body});form.reset()}, "Internal note added");}}>
             <label>New internal note<textarea required name="body" maxLength={1500}/></label><button disabled={a.busy}>Add note</button>
           </form>
@@ -1237,7 +1353,9 @@ function Orders() {
               Status
               <select name="status">
                 {detail.data.allowedTransitions.map((v) => (
-                  <option key={v}>{v}</option>
+                  <option key={v} value={v}>
+                    {statusLabel(v)}
+                  </option>
                 ))}
               </select>
             </label>
@@ -1333,7 +1451,7 @@ function Settings() {
             ] as const
           ).map((k) => (
             <label key={k}>
-              {k}
+              {label(k)}
               <input
                 name={k}
                 type="number"
@@ -1499,67 +1617,121 @@ function Customers() {
   );
 }
 function Coupons() {
-  const a = useAction();
+  const a = useAction(),
+    [type, setType] = useState("PERCENT"),
+    cats = useApi<Category[]>("/admin/categories"),
+    collections = useApi<Category[]>("/admin/collections"),
+    products = useApi<Page<Product>>("/admin/products?limit=100");
+  const scope = (name: string, title: string, rows?: { id: Id; name: string }[]) => (
+    <label>
+      {title}
+      <select name={name} defaultValue="">
+        <option value="">Any</option>
+        {rows?.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <>
       <Records path="/admin/coupons" />
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const f = new FormData(e.currentTarget);
+          const form = e.currentTarget,
+            f = new FormData(form),
+            text = (k: string) => String(f.get(k) ?? "").trim(),
+            num = (k: string) => (text(k) ? Number(text(k)) : null),
+            when = (k: string) => (text(k) ? new Date(text(k)).toISOString() : null);
           const body = {
-            ...Object.fromEntries(f),
+            code: text("code").toUpperCase(),
+            type,
+            // Free-shipping coupons ignore the value, but the API requires a positive one.
+            value: type === "FREE_SHIPPING" ? 1 : num("value"),
+            minOrder: num("minOrder") ?? 0,
+            maxDiscount: type === "PERCENT" ? num("maxDiscount") : null,
+            usageLimit: num("usageLimit"),
+            perCustomerLimit: num("perCustomerLimit"),
+            categoryId: num("categoryId"),
+            productId: num("productId"),
+            collectionId: num("collectionId"),
+            startsAt: when("startsAt"),
+            expiresAt: when("expiresAt"),
             active: f.has("active"),
             firstOrder: f.has("firstOrder"),
-            startsAt: f.get("startsAt")
-              ? new Date(String(f.get("startsAt"))).toISOString()
-              : null,
-            expiresAt: f.get("expiresAt")
-              ? new Date(String(f.get("expiresAt"))).toISOString()
-              : null,
           };
-          a.run(() => update("/admin/coupons", "POST", body), "Coupon saved");
+          a.run(async () => {
+            await update("/admin/coupons", "POST", body);
+            form.reset();
+            setType("PERCENT");
+          }, "Coupon saved");
         }}
       >
         <h2>Create or update coupon</h2>
+        <p>Saving an existing code updates that coupon.</p>
         <div className="fields">
-          {[
-            "code",
-            "value",
-            "minOrder",
-            "maxDiscount",
-            "categoryId",
-            "usageLimit",
-            "perCustomerLimit",
-            "productId",
-            "collectionId",
-            "startsAt",
-            "expiresAt",
-          ].map((k) => (
-            <label key={k}>
-              {k}
+          <label>
+            {label("code")}
+            <input
+              name="code"
+              required
+              pattern="[A-Za-z0-9_\-]{2,32}"
+              title="2 to 32 letters, numbers, hyphens or underscores"
+              style={{ textTransform: "uppercase" }}
+            />
+          </label>
+          <label>
+            Discount type
+            <select name="type" value={type} onChange={(e) => setType(e.target.value)}>
+              <option value="PERCENT">Percentage off</option>
+              <option value="FIXED">Fixed amount off (₹)</option>
+              <option value="FREE_SHIPPING">Free shipping</option>
+            </select>
+          </label>
+          {type !== "FREE_SHIPPING" && (
+            <label>
+              {type === "PERCENT" ? "Discount (%)" : "Discount (₹)"}
               <input
-                name={k}
-                required={["code", "value", "minOrder"].includes(k)}
-                type={
-                  k === "code"
-                    ? "text"
-                    : ["startsAt", "expiresAt"].includes(k)
-                      ? "datetime-local"
-                      : "number"
-                }
-                step="any"
-                defaultValue={k === "minOrder" ? 0 : undefined}
+                name="value"
+                type="number"
+                required
+                min="0.01"
+                max={type === "PERCENT" ? 100 : undefined}
+                step="0.01"
               />
             </label>
-          ))}
+          )}
           <label>
-            Type
-            <select name="type">
-              <option>PERCENT</option>
-              <option>FIXED</option>
-              <option>FREE_SHIPPING</option>
-            </select>
+            {label("minOrder")}
+            <input name="minOrder" type="number" min="0" step="0.01" defaultValue={0} required />
+          </label>
+          {type === "PERCENT" && (
+            <label>
+              {label("maxDiscount")}
+              <input name="maxDiscount" type="number" min="0" step="0.01" placeholder="No cap" />
+            </label>
+          )}
+          <label>
+            {label("usageLimit")}
+            <input name="usageLimit" type="number" min="1" step="1" placeholder="Unlimited" />
+          </label>
+          <label>
+            {label("perCustomerLimit")}
+            <input name="perCustomerLimit" type="number" min="1" step="1" placeholder="Unlimited" />
+          </label>
+          {scope("categoryId", "Only for category", cats.data)}
+          {scope("collectionId", "Only for collection", collections.data)}
+          {scope("productId", "Only for product", products.data?.items)}
+          <label>
+            {label("startsAt")}
+            <input name="startsAt" type="datetime-local" />
+          </label>
+          <label>
+            {label("expiresAt")}
+            <input name="expiresAt" type="datetime-local" />
           </label>
         </div>
         <label>
@@ -1568,13 +1740,12 @@ function Coupons() {
         <label>
           <input type="checkbox" name="firstOrder" /> First customer order only
         </label>
-        <button>Save coupon</button>
+        <button disabled={a.busy}>Save coupon</button>
         <Feedback error={a.error} />
       </form>
     </>
   );
 }
-
 function StudioSettings() {
   const q = useApi<Record<string, string>>("/admin/studio"),
     a = useAction();
@@ -1600,6 +1771,7 @@ function StudioSettings() {
 
 function CollectionsEditor() {
   const rows = useApi<Row[]>("/admin/collections"),
+    products = useApi<Page<Product>>("/admin/products?limit=100"),
     action = useAction(),
     [edit, setEdit] = useState<Row | null>(null);
   return (
@@ -1618,10 +1790,7 @@ function CollectionsEditor() {
               {
                 ...Object.fromEntries(f),
                 active: f.has("active"), featured: f.has("featured"), startsOn: f.get("startsOn") || null, endsOn: f.get("endsOn") || null,
-                products: String(f.get("products") || "")
-                  .split(",")
-                  .filter((v) => v.trim())
-                  .map(Number),
+                products: f.getAll("products").map(Number),
               },
             );
             form.reset();
@@ -1630,16 +1799,39 @@ function CollectionsEditor() {
         }}
       >
         <h2>{edit ? "Edit collection" : "New collection"}</h2>
-        {["name", "slug", "description", "banner", "products"].map((k) => (
+        {["name", "slug", "description", "banner"].map((k) => (
           <label key={k}>
-            {k === "products" ? "Product IDs, separated by commas" : k}
-            <input
-              name={k}
-              required={k === "name" || k === "slug"}
-              defaultValue={String(edit?.[k] ?? "")}
-            />
+            {k === "banner" ? "Banner image URL" : label(k)}
+            {k === "description" ? (
+              <textarea name={k} rows={3} defaultValue={String(edit?.[k] ?? "")} />
+            ) : (
+              <input
+                name={k}
+                required={k === "name" || k === "slug"}
+                pattern={k === "slug" ? "[a-z0-9]+(-[a-z0-9]+)*" : undefined}
+                title={k === "slug" ? "Lowercase letters and numbers, joined by hyphens" : undefined}
+                placeholder={k === "banner" ? "https://… or /images/…" : undefined}
+                defaultValue={String(edit?.[k] ?? "")}
+              />
+            )}
           </label>
         ))}
+        <fieldset className="picker">
+          <legend>Products in this collection</legend>
+          {products.data?.items.map((item) => (
+            <label key={item.id}>
+              <input
+                type="checkbox"
+                name="products"
+                value={item.id}
+                defaultChecked={String(edit?.products ?? "")
+                  .split(",")
+                  .includes(String(item.id))}
+              />{" "}
+              {item.name}
+            </label>
+          ))}
+        </fieldset>
         <label>
           <input
             type="checkbox"

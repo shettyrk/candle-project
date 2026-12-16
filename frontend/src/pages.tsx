@@ -19,6 +19,8 @@ import {
   update,
   useApi,
   useStore,
+  statusLabel,
+  shortId,
 } from "./api";
 import { AddressFields, readAddress } from "./shop";
 import { Heading, Feedback, useAction } from "./ui";
@@ -241,7 +243,7 @@ export function Account() {
             {orders.data?.items.map((o) => (
               <p key={o.id}>
                 <Link className="under" to={"/account/orders/" + o.id}>
-                  {String(o.id).slice(0, 8)} · {o.status} · {rupees(o.total)}
+                  {shortId(o.id)} · {new Date(o.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })} · {statusLabel(o.status)} · {rupees(o.total)}
                 </Link>
               </p>
             ))}
@@ -389,7 +391,7 @@ export function Account() {
             {returns.data?.map((r) => (
               <p key={r.order_id}>
                 <Link to={"/account/orders/" + r.order_id}>{r.order_id}</Link> ·{" "}
-                {r.status} · {r.reason}
+                {statusLabel(r.status)} · {r.reason}
               </p>
             ))}
             <button disabled={!page} onClick={() => setPage(page - 1)}>

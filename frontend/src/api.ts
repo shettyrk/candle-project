@@ -127,6 +127,22 @@ export const rupees = (n: number | string | undefined) =>
     minimumFractionDigits: 0,
   }).format(Number(n || 0));
 
+const statusNames: Record<string, string> = {
+  PAYMENT_PENDING: "Awaiting payment",
+  REFUND_INITIATED: "Refund in progress",
+  ATTEMPT_FAILED: "Payment attempt failed",
+  ACTIVE: "Published",
+  PERCENT: "Percentage",
+  FIXED: "Fixed amount",
+};
+/** Readable order, payment, refund or publication status: PAYMENT_PENDING → Awaiting payment. */
+export function statusLabel(status: string | null | undefined) {
+  if (!status) return "";
+  if (statusNames[status]) return statusNames[status];
+  const words = status.replace(/[_-]+/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+export const shortId = (id: unknown) => "#" + String(id).slice(0, 8).toUpperCase();
 export class ApiError extends Error {
   constructor(
     readonly status: number,
