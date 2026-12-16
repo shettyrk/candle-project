@@ -31,7 +31,7 @@ with sync_playwright() as p, p.chromium.launch() as browser:
     page.goto(base+"/admin/products/new")
     form=page.locator("form.panel")
     for name,value in {"name":marker,"slug":marker,"description":"Publication workflow candle","fragrance":"Amber","waxType":"Soy"}.items():
-        form.locator(f"input[name={name}]").fill(value)
+        form.locator(f"[name={name}]").fill(value)
     form.locator("select[name=categoryId]").select_option(label=marker)
     for i,color in enumerate([(230,210,190),(100,80,70)]):
         with page.expect_response(lambda r:r.url.endswith("/api/v1/admin/images") and r.request.method=="POST") as upload:
@@ -41,9 +41,9 @@ with sync_playwright() as p, p.chromium.launch() as browser:
         form.get_by_label("Photo description").nth(i).fill(f"Product view {i+1}")
     form.get_by_role("button",name="Add variant").click()
     for i,(name,price,stock) in enumerate([("Classic","800","4"),("Tall","1200","6")]):
-        form.get_by_label("name",exact=True).nth(i+1).fill(name)
-        form.get_by_label("price",exact=True).nth(i).fill(price)
-        form.get_by_label("stock",exact=True).nth(i).fill(stock)
+        form.get_by_label("Variant name",exact=True).nth(i).fill(name)
+        form.get_by_label("Price (₹)",exact=True).nth(i).fill(price)
+        form.get_by_label("Stock",exact=True).nth(i).fill(stock)
     form.get_by_text("SKU, pricing and inventory details",exact=True).first.click()
     form.get_by_label("Cost price",exact=True).first.fill("240")
     form.get_by_label("SKU",exact=True).first.fill("GW-"+marker)

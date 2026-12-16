@@ -677,7 +677,7 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
           >
             <label>
               Category name
-              <input name="name" required />
+              <input name="name" required placeholder="Category name" />
             </label>
             <label>
               URL slug
