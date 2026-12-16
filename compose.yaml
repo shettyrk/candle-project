@@ -30,7 +30,10 @@ services:
     ports: ["127.0.0.1:8025:8025"]
     restart: unless-stopped
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        MAVEN_MIRROR: ${MAVEN_MIRROR:-}
     env_file: .env
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/glow

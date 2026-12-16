@@ -23,6 +23,9 @@ env:
   JAVA_VERSION: '21'
   NODE_VERSION: '24'
   COMPOSE: docker compose -f compose.yaml -f compose.storage.yaml
+  # Docker builds fetch Maven dependencies from Google's Central mirror:
+  # Maven Central rate-limits GitHub-hosted runners (HTTP 429).
+  MAVEN_MIRROR: https://maven-central.storage-download.googleapis.com/maven2
 
 jobs:
   backend:
