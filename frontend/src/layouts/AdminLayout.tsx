@@ -7,7 +7,7 @@ const groups = [
   ["Workspace", ["dashboard", "analytics", "reports"]],
   ["Commerce", ["orders", "products", "categories", "collections", "inventory", "payments", "refunds", "shipments"]],
   ["Customers", ["customers", "reviews", "coupons", "marketing", "newsletter"]],
-  ["Store", ["content", "media", "notifications", "audit-logs", "settings"]],
+  ["Store", ["content", "media", "notifications", "audit-logs", "team", "settings"]],
 ] as const;
 export function title(value: string) {
   return value.replaceAll("-", " ").replace(/^./, (v) => v.toUpperCase());
