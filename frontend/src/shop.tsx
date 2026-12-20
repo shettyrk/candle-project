@@ -1,53 +1,16 @@
 import { flushSync } from "react-dom";
 import { useEffect, useRef, useState } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Trash2, ShoppingBag } from "lucide-react";
-import {
-  downloadDocument,
-  api,
-  client,
-  rupees,
-  update,
-  useApi,
-  useStore,
-  statusLabel,
-} from "./api";
-import {
-  Card,
-  Empty,
-  Feedback,
-  Heading,
-  HeartButton,
-  Quantity,
-  Skeleton,
-  useAction,
-} from "./ui";
-import type {
-  Address,
-  Cart,
-  Category,
-  Options,
-  Order,
-  Page,
-  Product,
-  Review,
-  Totals,
-} from "./types";
+import { downloadDocument, api, client, rupees, update, useApi, useStore, statusLabel } from "./api";
+import { Card, Empty, Feedback, Heading, HeartButton, Quantity, Skeleton, useAction } from "./ui";
+import type { Address, Cart, Category, Options, Order, Page, Product, Review, Totals } from "./types";
 import { addressSchema } from "./validation";
 export function Shop() {
   const { slug } = useParams();
   const [p, set] = useSearchParams(),
     cats = useApi<Category[]>("/categories"),
-    list = useApi<Page<Product>>(
-      "/products?" +
-        p.toString() +
-        (slug ? "&collection=" + encodeURIComponent(slug) : ""),
-    );
+    list = useApi<Page<Product>>("/products?" + p.toString() + (slug ? "&collection=" + encodeURIComponent(slug) : ""));
   function field(key: string, v: string) {
     const next = new URLSearchParams(p);
     if (v) next.set(key, v);
@@ -77,11 +40,7 @@ export function Shop() {
             </option>
           ))}
         </select>
-        <select
-          aria-label="Sort products"
-          value={p.get("sort") || ""}
-          onChange={(e) => field("sort", e.target.value)}
-        >
+        <select aria-label="Sort products" value={p.get("sort") || ""} onChange={(e) => field("sort", e.target.value)}>
           {[
             ["", "Featured"],
             ["price-asc", "Price: low to high"],
@@ -108,19 +67,14 @@ export function Shop() {
             ].map(([k, t]) => (
               <label key={k}>
                 {t}
-                <input
-                  value={p.get(k) || ""}
-                  onChange={(e) => field(k, e.target.value)}
-                />
+                <input value={p.get(k) || ""} onChange={(e) => field(k, e.target.value)} />
               </label>
             ))}
             <label>
               <input
                 type="checkbox"
                 checked={p.get("available") === "true"}
-                onChange={(e) =>
-                  field("available", e.target.checked ? "true" : "")
-                }
+                onChange={(e) => field("available", e.target.checked ? "true" : "")}
               />{" "}
               In stock
             </label>
@@ -185,11 +139,7 @@ export function Detail() {
   return (
     <section className="section">
       <Feedback error={query.error} />
-      {query.data ? (
-        <ProductDetail key={slug} p={query.data} />
-      ) : query.isLoading ? (
-        <Skeleton />
-      ) : null}
+      {query.data ? <ProductDetail key={slug} p={query.data} /> : query.isLoading ? <Skeleton /> : null}
     </section>
   );
 }
@@ -206,9 +156,7 @@ function ProductDetail({ p }: { p: Product }) {
     v = p.variants[idx],
     reviews = useApi<Page<Review>>("/products/" + p.id + "/reviews"),
     auth = useStore((s) => s.auth),
-    related = useApi<Page<Product>>(
-      "/products?limit=5&waxType=" + encodeURIComponent(p.waxType),
-    );
+    related = useApi<Page<Product>>("/products?limit=5&waxType=" + encodeURIComponent(p.waxType));
   useEffect(() => {
     document.title = (p.seoTitle || p.name) + " | Glow & Wick";
     document.querySelector("#product-schema")?.remove();
@@ -225,8 +173,7 @@ function ProductDetail({ p }: { p: Product }) {
         "@type": "Offer",
         price: p.price,
         priceCurrency: "INR",
-        availability:
-          "https://schema.org/" + (p.stock ? "InStock" : "OutOfStock"),
+        availability: "https://schema.org/" + (p.stock ? "InStock" : "OutOfStock"),
       },
     });
     document.head.append(tag);
@@ -251,16 +198,19 @@ function ProductDetail({ p }: { p: Product }) {
       </Link>
       <div className="detail">
         <div>
-          <button type="button" className="photo-zoom" aria-label={"Enlarge photo of "+p.name} onClick={()=>zoom.current?.showModal()}>
-          <img
-            className="detail-img"
-            src={p.images[photo]}
-            alt={p.altText?.[photo] || p.name}
-          />
+          <button
+            type="button"
+            className="photo-zoom"
+            aria-label={"Enlarge photo of " + p.name}
+            onClick={() => zoom.current?.showModal()}
+          >
+            <img className="detail-img" src={p.images[photo]} alt={p.altText?.[photo] || p.name} />
           </button>
-          <dialog ref={zoom} className="photo-dialog" aria-label={"Enlarged photo of "+p.name}>
-            <button autoFocus onClick={()=>zoom.current?.close()}>Close photo</button>
-            <img src={p.images[photo]} alt={p.altText?.[photo] || p.name}/>
+          <dialog ref={zoom} className="photo-dialog" aria-label={"Enlarged photo of " + p.name}>
+            <button autoFocus onClick={() => zoom.current?.close()}>
+              Close photo
+            </button>
+            <img src={p.images[photo]} alt={p.altText?.[photo] || p.name} />
           </dialog>
           <div className="thumbs">
             {p.images.map((url, i) => (
@@ -286,7 +236,7 @@ function ProductDetail({ p }: { p: Product }) {
             <select
               value={idx}
               onChange={(e) => {
-                setPhoto(Math.max(0,p.images.indexOf(p.variants[+e.target.value].image || "")));
+                setPhoto(Math.max(0, p.images.indexOf(p.variants[+e.target.value].image || "")));
                 setIdx(+e.target.value);
                 setQty(1);
               }}
@@ -310,26 +260,19 @@ function ProductDetail({ p }: { p: Product }) {
               />
             </label>
           )}
-          <p>{[v.size,v.weight].filter(Boolean).join(" · ")}</p>
+          <p>{[v.size, v.weight].filter(Boolean).join(" · ")}</p>
           <p>{v.stock ? "In stock" : "Sold out"}</p>
           <div className="inline">
             <Quantity value={qty} max={v.stock} onChange={setQty} />
             <HeartButton id={p.id} />
           </div>
           <div className="inline">
-            <button
-              disabled={
-                !v.stock || a.busy || (p.customizable && !inscription.trim())
-              }
-              onClick={() => buy(false)}
-            >
+            <button disabled={!v.stock || a.busy || (p.customizable && !inscription.trim())} onClick={() => buy(false)}>
               Add to bag
             </button>
             <button
               className="secondary"
-              disabled={
-                !v.stock || a.busy || (p.customizable && !inscription.trim())
-              }
+              disabled={!v.stock || a.busy || (p.customizable && !inscription.trim())}
               onClick={() => buy(true)}
             >
               Buy now
@@ -355,13 +298,7 @@ function ProductDetail({ p }: { p: Product }) {
             onSubmit={(e) => {
               e.preventDefault();
               a.run(async () =>
-                setDelivery(
-                  (
-                    await api<{ message: string }>(
-                      "/shipping/check?pin=" + encodeURIComponent(pin),
-                    )
-                  ).message,
-                ),
+                setDelivery((await api<{ message: string }>("/shipping/check?pin=" + encodeURIComponent(pin))).message),
               );
             }}
           >
@@ -385,12 +322,31 @@ function ProductDetail({ p }: { p: Product }) {
       <Feedback error={reviews.error} />
       {reviews.data?.items.map((r) => (
         <blockquote key={r.id}>
-          <strong>{r.title}</strong> {r.rating}/5 · {r.name}{r.verifiedPurchase && " · Verified purchase"}
+          <strong>{r.title}</strong> {r.rating}/5 · {r.name}
+          {r.verifiedPurchase && " · Verified purchase"}
           <p>{r.comment}</p>
-          {auth && !r.own && <details><summary>Report review</summary><form onSubmit={e=>{
-            e.preventDefault(); const form=e.currentTarget, reason=new FormData(form).get("reason");
-            a.run(async()=>{await update("/reviews/"+r.id+"/reports","POST",{reason});form.reset()}, "Report submitted for moderation");
-          }}><label>Reason<textarea required name="reason" maxLength={1000}/></label><button disabled={a.busy}>Submit report</button></form></details>}
+          {auth && !r.own && (
+            <details>
+              <summary>Report review</summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget,
+                    reason = new FormData(form).get("reason");
+                  a.run(async () => {
+                    await update("/reviews/" + r.id + "/reports", "POST", { reason });
+                    form.reset();
+                  }, "Report submitted for moderation");
+                }}
+              >
+                <label>
+                  Reason
+                  <textarea required name="reason" maxLength={1000} />
+                </label>
+                <button disabled={a.busy}>Submit report</button>
+              </form>
+            </details>
+          )}
         </blockquote>
       ))}
       {reviews.data?.total === 0 && <p>No reviews yet.</p>}
@@ -403,7 +359,8 @@ function ProductDetail({ p }: { p: Product }) {
             a.run(
               () =>
                 update("/products/" + p.id + "/reviews", "POST", {
-                  title: f.get("title"), rating: Number(f.get("rating")),
+                  title: f.get("title"),
+                  rating: Number(f.get("rating")),
                   comment: f.get("comment"),
                 }),
               "Review saved",
@@ -419,8 +376,10 @@ function ProductDetail({ p }: { p: Product }) {
             </select>
           </label>
           <label>
-            Review title<input name="title" maxLength={150}/>
-          </label><label>
+            Review title
+            <input name="title" maxLength={150} />
+          </label>
+          <label>
             Your review
             <textarea required name="comment" />
           </label>
@@ -428,11 +387,7 @@ function ProductDetail({ p }: { p: Product }) {
         </form>
       )}
       <h2>More from the collection</h2>
-      <Grid
-        items={(related.data?.items || [])
-          .filter((i) => i.id !== p.id)
-          .slice(0, 4)}
-      />
+      <Grid items={(related.data?.items || []).filter((i) => i.id !== p.id).slice(0, 4)} />
     </>
   );
 }
@@ -445,17 +400,15 @@ export function Summary({ q }: { q: Partial<Totals> }) {
           <dd>{rupees(q.giftWrapFee)}</dd>
         </div>
       )}
-      {(["subtotal", "discount", "shipping", "tax", "total"] as const).map(
-        (k) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>
-              {k === "discount" ? "−" : ""}
-              {rupees(q[k])}
-            </dd>
-          </div>
-        ),
-      )}
+      {(["subtotal", "discount", "shipping", "tax", "total"] as const).map((k) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>
+            {k === "discount" ? "−" : ""}
+            {rupees(q[k])}
+          </dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -481,8 +434,7 @@ export function Bag() {
                     <h3>{l.name}</h3>
                   </Link>
                   <p>
-                    {l.variantName} {l.inscription && "· " + l.inscription} ·{" "}
-                    {rupees(l.price)}
+                    {l.variantName} {l.inscription && "· " + l.inscription} · {rupees(l.price)}
                   </p>
                   <Quantity
                     value={l.quantity}
@@ -500,9 +452,7 @@ export function Bag() {
                 <button
                   className="icon"
                   aria-label={"Remove " + l.name}
-                  onClick={() =>
-                    a.run(() => update("/cart/lines/" + l.lineId, "DELETE"))
-                  }
+                  onClick={() => a.run(() => update("/cart/lines/" + l.lineId, "DELETE"))}
                 >
                   <Trash2 />
                 </button>
@@ -567,36 +517,13 @@ export function Bag() {
     </section>
   );
 }
-export function AddressFields({
-  prefix = "",
-  defaults,
-}: {
-  prefix?: string;
-  defaults?: Address;
-}) {
+export function AddressFields({ prefix = "", defaults }: { prefix?: string; defaults?: Address }) {
   return (
     <div className="fields">
-      {(
-        ["name", "phone", "line1", "line2", "city", "state", "pin"] as const
-      ).map((k, i) => (
+      {(["name", "phone", "line1", "line2", "city", "state", "pin"] as const).map((k, i) => (
         <label key={k}>
-          {
-            [
-              "Full name",
-              "Phone",
-              "Address line 1",
-              "Address line 2",
-              "City",
-              "State",
-              "PIN code",
-            ][i]
-          }
-          <input
-            required={k !== "line2"}
-            name={prefix + k}
-            defaultValue={defaults?.[k]}
-            maxLength={200}
-          />
+          {["Full name", "Phone", "Address line 1", "Address line 2", "City", "State", "PIN code"][i]}
+          <input required={k !== "line2"} name={prefix + k} defaultValue={defaults?.[k]} maxLength={200} />
         </label>
       ))}
     </div>
@@ -605,10 +532,7 @@ export function AddressFields({
 export function readAddress(f: FormData, prefix = "") {
   return addressSchema.parse(
     Object.fromEntries(
-      ["name", "phone", "line1", "line2", "city", "state", "pin"].map((k) => [
-        k,
-        String(f.get(prefix + k) || ""),
-      ]),
+      ["name", "phone", "line1", "line2", "city", "state", "pin"].map((k) => [k, String(f.get(prefix + k) || "")]),
     ),
   );
 }
@@ -626,12 +550,7 @@ export function Checkout() {
     // coupon would fail with 422, so the quote stops refreshing.
     [orderPlaced, setOrderPlaced] = useState(false),
     q = useApi<Cart>(
-      "/cart?deliveryMethod=" +
-        method +
-        "&giftWrap=" +
-        giftWrap +
-        "&couponCode=" +
-        encodeURIComponent(coupon),
+      "/cart?deliveryMethod=" + method + "&giftWrap=" + giftWrap + "&couponCode=" + encodeURIComponent(coupon),
       !orderPlaced,
     ),
     a = useAction(),
@@ -673,9 +592,7 @@ export function Checkout() {
                 email: f.get("email"),
                 shippingAddress: readAddress(f),
                 ...(giftWrap ? { giftWrap: true } : {}),
-                ...(f.get("giftMessage")
-                  ? { giftMessage: f.get("giftMessage") }
-                  : {}),
+                ...(f.get("giftMessage") ? { giftMessage: f.get("giftMessage") } : {}),
                 billingAddress: billing ? readAddress(f, "bill-") : null,
                 deliveryMethod: method,
                 paymentMethod: f.get("payment"),
@@ -683,10 +600,7 @@ export function Checkout() {
               };
               const signature = JSON.stringify(body);
               let key = sessionStorage.getItem("checkout-key");
-              if (
-                !key ||
-                signature !== sessionStorage.getItem("checkout-input")
-              ) {
+              if (!key || signature !== sessionStorage.getItem("checkout-input")) {
                 key = crypto.randomUUID();
                 sessionStorage.setItem("checkout-key", key);
                 sessionStorage.setItem("checkout-input", signature);
@@ -694,9 +608,7 @@ export function Checkout() {
               const o = await api<Order>("/checkout", "POST", body, {
                 "Idempotency-Key": key,
               });
-              ["checkout-key", "checkout-input", "coupon"].forEach((k) =>
-                sessionStorage.removeItem(k),
-              );
+              ["checkout-key", "checkout-input", "coupon"].forEach((k) => sessionStorage.removeItem(k));
               flushSync(() => setOrderPlaced(true));
               await client.invalidateQueries();
               nav("/orders/" + o.id);
@@ -706,12 +618,7 @@ export function Checkout() {
           <h2>Shipping details</h2>
           <label>
             Email
-            <input
-              type="email"
-              name="email"
-              required
-              defaultValue={auth?.email}
-            />
+            <input type="email" name="email" required defaultValue={auth?.email} />
           </label>
           {!!addresses.data?.length && (
             <label>
@@ -726,31 +633,15 @@ export function Checkout() {
               </select>
             </label>
           )}
-          <AddressFields
-            key={selected}
-            defaults={addresses.data?.find((ad) => String(ad.id) === selected)}
-          />
+          <AddressFields key={selected} defaults={addresses.data?.find((ad) => String(ad.id) === selected)} />
           <label>
-            <input
-              type="checkbox"
-              checked={billing}
-              onChange={(e) => setBilling(e.target.checked)}
-            />{" "}
-            Use a different billing address
+            <input type="checkbox" checked={billing} onChange={(e) => setBilling(e.target.checked)} /> Use a different
+            billing address
           </label>
           {billing && <AddressFields prefix="bill-" />}
           <label>
-            <input
-              type="checkbox"
-              checked={giftWrap}
-              onChange={(e) => setGiftWrap(e.target.checked)}
-            />{" "}
-            Gift wrapping{" "}
-            {opts.data
-              ? Number(opts.data.giftWrapFee) > 0
-                ? rupees(opts.data.giftWrapFee)
-                : "(free)"
-              : ""}
+            <input type="checkbox" checked={giftWrap} onChange={(e) => setGiftWrap(e.target.checked)} /> Gift wrapping{" "}
+            {opts.data ? (Number(opts.data.giftWrapFee) > 0 ? rupees(opts.data.giftWrapFee) : "(free)") : ""}
           </label>
           <label>
             Gift message (optional)
@@ -766,24 +657,12 @@ export function Checkout() {
           <label>
             Payment
             <select aria-label="Payment" required name="payment">
-              {opts.data?.onlineEnabled && (
-                <option value="RAZORPAY">
-                  UPI, card or net banking via Razorpay
-                </option>
-              )}
-              {opts.data?.codEnabled && (
-                <option value="COD">Cash on delivery</option>
-              )}
+              {opts.data?.onlineEnabled && <option value="RAZORPAY">UPI, card or net banking via Razorpay</option>}
+              {opts.data?.codEnabled && <option value="COD">Cash on delivery</option>}
             </select>
           </label>
           <Feedback error={a.error} />
-          <button
-            disabled={
-              a.busy ||
-              !q.data?.items.length ||
-              !(opts.data?.onlineEnabled || opts.data?.codEnabled)
-            }
-          >
+          <button disabled={a.busy || !q.data?.items.length || !(opts.data?.onlineEnabled || opts.data?.codEnabled)}>
             Place order
           </button>
         </form>
@@ -797,12 +676,7 @@ export function Checkout() {
           ))}
           <Summary q={q.data || {}} />
           <div className="inline">
-            <input
-              aria-label="Coupon"
-              placeholder="Coupon"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
+            <input aria-label="Coupon" placeholder="Coupon" value={code} onChange={(e) => setCode(e.target.value)} />
             <button
               onClick={() =>
                 a.run(async () => {
@@ -880,13 +754,9 @@ export function OrderView() {
       {q.data && (
         <>
           <p>Order {id}</p>
-          {q.data.status === "PAYMENT_PENDING" &&
-            q.data.paymentStatus === "ATTEMPT_FAILED" && (
-              <p role="status">
-                The last payment attempt failed. You can retry while the order
-                is reserved.
-              </p>
-            )}
+          {q.data.status === "PAYMENT_PENDING" && q.data.paymentStatus === "ATTEMPT_FAILED" && (
+            <p role="status">The last payment attempt failed. You can retry while the order is reserved.</p>
+          )}
           {q.data.partialRefunds?.map((r) => (
             <p key={r.id}>
               Partial refund · {rupees(r.amount)} · {statusLabel(r.status)}
@@ -896,25 +766,15 @@ export function OrderView() {
           <h2>{statusLabel(q.data.status)}</h2>
           {q.data.items?.map((l, i) => (
             <p key={i}>
-              {l.name} · {l.variantName} {l.inscription && "· " + l.inscription}{" "}
-              × {l.quantity} · {rupees(l.price)}
+              {l.name} · {l.variantName} {l.inscription && "· " + l.inscription} × {l.quantity} · {rupees(l.price)}
             </p>
           ))}
           <p>Total {rupees(q.data.total)}</p>
-          {q.data.giftWrap && (
-            <p>Gift wrapping · {rupees(q.data.giftWrapFee)}</p>
-          )}
+          {q.data.giftWrap && <p>Gift wrapping · {rupees(q.data.giftWrapFee)}</p>}
           {q.data.giftMessage && <p>Gift message · {q.data.giftMessage}</p>}
           <button
             disabled={a.busy}
-            onClick={() =>
-              a.run(() =>
-                downloadDocument(
-                  "/orders/" + id + "/invoice",
-                  "invoice-" + id + ".txt",
-                ),
-              )
-            }
+            onClick={() => a.run(() => downloadDocument("/orders/" + id + "/invoice", "invoice-" + id + ".txt"))}
           >
             Download invoice
           </button>
@@ -923,15 +783,15 @@ export function OrderView() {
               <summary>Order timeline</summary>
               {q.data.timeline.map((event, i) => (
                 <p key={i}>
-                  {new Date(event.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {statusLabel(event.status)}
+                  {new Date(event.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+                  {statusLabel(event.status)}
                 </p>
               ))}
             </details>
           )}
           {q.data.trackingNumber && (
             <p>
-              Manual shipping update · {q.data.carrier} ·{" "}
-              {q.data.trackingNumber}{" "}
+              Manual shipping update · {q.data.carrier} · {q.data.trackingNumber}{" "}
               {q.data.trackingUrl && (
                 <a href={q.data.trackingUrl} rel="noreferrer" target="_blank">
                   Courier tracking
@@ -949,10 +809,7 @@ export function OrderView() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const reason = new FormData(e.currentTarget).get("reason");
-                a.run(
-                  () => update("/orders/" + id + "/refund", "POST", { reason }),
-                  "Refund requested",
-                );
+                a.run(() => update("/orders/" + id + "/refund", "POST", { reason }), "Refund requested");
               }}
             >
               <label>

@@ -1,24 +1,7 @@
 import { Campaigns } from "./marketing";
 import { useState } from "react";
-import {
-  Link,
-  Routes,
-  Route,
-  useLocation,
-  useNavigate,
-  useParams,
-} from "react-router-dom";
-import {
-  client,
-  downloadDocument,
-  api,
-  rupees,
-  update,
-  useApi,
-  useStore,
-  statusLabel,
-  shortId,
-} from "./api";
+import { Link, Routes, Route, useLocation, useNavigate, useParams } from "react-router-dom";
+import { client, downloadDocument, api, rupees, update, useApi, useStore, statusLabel, shortId } from "./api";
 import { Feedback, Heading, useAction } from "./ui";
 import { StatusPage } from "./routes/guards";
 import type { Category, Id, Order, Page, Product, Options, Variant } from "./types";
@@ -51,7 +34,10 @@ const labels: Record<string, string> = {
 /** Human label for an API field name such as waxType or min_order. */
 function label(key: string) {
   if (labels[key]) return labels[key];
-  const words = key.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  const words = key
+    .replace(/_/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 /** Readable table value: Yes/No, local date-time, and a dash for empty. */
@@ -62,8 +48,7 @@ function cell(value: Row[string] | undefined, key = "") {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) {
     const date = new Date(value);
-    if (!Number.isNaN(date.getTime()))
-      return date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+    if (!Number.isNaN(date.getTime())) return date.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
   }
   return String(value);
 }
@@ -90,11 +75,7 @@ export function Admin() {
         <button
           className="secondary"
           disabled={exportAction.busy}
-          onClick={() =>
-            exportAction.run(() =>
-              downloadDocument("/admin/exports/" + current, current + ".csv"),
-            )
-          }
+          onClick={() => exportAction.run(() => downloadDocument("/admin/exports/" + current, current + ".csv"))}
         >
           Export {current} CSV
         </button>
@@ -106,45 +87,21 @@ export function Admin() {
   return (
     <Routes>
       {["dashboard", "analytics", "reports"].map((path) => (
-        <Route
-          key={path}
-          path={path}
-          element={screen(
-            path === "dashboard" ? "Store overview" : path,
-            <Dashboard />,
-          )}
-        />
+        <Route key={path} path={path} element={screen(path === "dashboard" ? "Store overview" : path, <Dashboard />)} />
       ))}
       <Route path="products" element={screen("Products", <Products />)} />
-      <Route
-        path="categories"
-        element={screen("Categories", <Products categoriesOnly />)}
-      />
+      <Route path="categories" element={screen("Categories", <Products categoriesOnly />)} />
       {["products/new", "products/:id", "products/:id/edit"].map((path) => (
-        <Route
-          key={path}
-          path={path}
-          element={screen("Product details", <ProductRoute />)}
-        />
+        <Route key={path} path={path} element={screen("Product details", <ProductRoute />)} />
       ))}
       {["orders", "orders/:id"].map((path) => (
         <Route key={path} path={path} element={screen("Orders", <Orders />)} />
       ))}
       {["customers", "customers/:id"].map((path) => (
-        <Route
-          key={path}
-          path={path}
-          element={screen("Customers", <Customers />)}
-        />
+        <Route key={path} path={path} element={screen("Customers", <Customers />)} />
       ))}
-      <Route
-        path="content"
-        element={screen("Storefront content", <Editorial />)}
-      />
-      <Route
-        path="collections"
-        element={screen("Collections", <CollectionsEditor />)}
-      />
+      <Route path="content" element={screen("Storefront content", <Editorial />)} />
+      <Route path="collections" element={screen("Collections", <CollectionsEditor />)} />
       <Route
         path="marketing"
         element={screen(
@@ -157,40 +114,20 @@ export function Admin() {
         )}
       />
       <Route path="coupons" element={screen("Coupons", <Coupons />)} />
-      {[
-        "settings",
-        "settings/shipping",
-        "settings/taxes",
-        "settings/payments",
-      ].map((path) => (
-        <Route
-          key={path}
-          path={path}
-          element={screen("Checkout settings", <Settings />)}
-        />
+      {["settings", "settings/shipping", "settings/taxes", "settings/payments"].map((path) => (
+        <Route key={path} path={path} element={screen("Checkout settings", <Settings />)} />
       ))}
       {["settings/general", "settings/email"].map((path) => (
-        <Route
-          key={path}
-          path={path}
-          element={screen("Studio settings", <StudioSettings />)}
-        />
+        <Route key={path} path={path} element={screen("Studio settings", <StudioSettings />)} />
       ))}
       {["profile", "settings/security"].map((path) => (
-        <Route
-          key={path}
-          path={path}
-          element={screen("Administrator account", <SecurityPanel />)}
-        />
+        <Route key={path} path={path} element={screen("Administrator account", <SecurityPanel />)} />
       ))}
       {Object.entries(records).map(([path, endpoint]) => (
         <Route
           key={path}
           path={path}
-          element={screen(
-            path.replaceAll("-", " "),
-            <Records key={endpoint} path={"/admin/" + endpoint} />,
-          )}
+          element={screen(path.replaceAll("-", " "), <Records key={endpoint} path={"/admin/" + endpoint} />)}
         />
       ))}
       <Route path="*" element={<StatusPage status={404} />} />
@@ -220,12 +157,7 @@ function SecurityPanel() {
       >
         <label>
           Administrator name
-          <input
-            name="name"
-            defaultValue={user?.name}
-            maxLength={100}
-            required
-          />
+          <input name="name" defaultValue={user?.name} maxLength={100} required />
         </label>
         <button disabled={action.busy}>Save profile</button>
       </form>
@@ -245,12 +177,7 @@ function SecurityPanel() {
         >
           <label>
             Current password
-            <input
-              autoComplete="current-password"
-              required
-              type="password"
-              name="currentPassword"
-            />
+            <input autoComplete="current-password" required type="password" name="currentPassword" />
           </label>
           <label>
             New password
@@ -271,14 +198,7 @@ function SecurityPanel() {
       {sessions.data?.map((row) => (
         <div className="admin-row" key={String(row.id)}>
           {"Expires " + new Date(String(row.expires)).toLocaleString()}
-          <button
-            onClick={() =>
-              action.run(
-                () => update("/auth/sessions/" + row.id, "DELETE"),
-                "Session revoked",
-              )
-            }
-          >
+          <button onClick={() => action.run(() => update("/auth/sessions/" + row.id, "DELETE"), "Session revoked")}>
             Revoke
           </button>
         </div>
@@ -376,10 +296,7 @@ function Records({ path }: { path: string }) {
               className="secondary"
               onClick={() => {
                 if (confirm("Unsubscribe " + r.email + "?"))
-                  action.run(
-                    () => update(path + "/" + r.id, "DELETE"),
-                    "Subscriber removed",
-                  );
+                  action.run(() => update(path + "/" + r.id, "DELETE"), "Subscriber removed");
               }}
             >
               Unsubscribe
@@ -407,13 +324,8 @@ function Records({ path }: { path: string }) {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const values = Object.fromEntries(
-                  new FormData(e.currentTarget),
-                );
-                action.run(
-                  () => update(path + "/" + r.id, "PUT", values),
-                  "Inquiry updated",
-                );
+                const values = Object.fromEntries(new FormData(e.currentTarget));
+                action.run(() => update(path + "/" + r.id, "PUT", values), "Inquiry updated");
               }}
             >
               <label>
@@ -426,10 +338,7 @@ function Records({ path }: { path: string }) {
               </label>
               <label>
                 Support notes
-                <textarea
-                  name="notes"
-                  defaultValue={String(r.admin_notes || "")}
-                />
+                <textarea name="notes" defaultValue={String(r.admin_notes || "")} />
               </label>
               <button disabled={action.busy}>Save inquiry</button>
             </form>
@@ -443,12 +352,7 @@ function Records({ path }: { path: string }) {
             onSubmit={(e) => {
               e.preventDefault();
               action.run(
-                () =>
-                  update(
-                    "/admin/reviews/" + r.id,
-                    "PUT",
-                    Object.fromEntries(new FormData(e.currentTarget)),
-                  ),
+                () => update("/admin/reviews/" + r.id, "PUT", Object.fromEntries(new FormData(e.currentTarget))),
                 "Review updated",
               );
             }}
@@ -474,17 +378,12 @@ function Records({ path }: { path: string }) {
   );
 }
 function Dashboard() {
-  const day = (date: Date) =>
-    date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const day = (date: Date) => date.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const today = day(new Date());
   const shift = (base: string, n: number) =>
-    new Date(Date.parse(base + "T12:00:00Z") + n * 86400000)
-      .toISOString()
-      .slice(0, 10);
+    new Date(Date.parse(base + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
   const [range, setRange] = useState([shift(today, -29), today]);
-  const q = useApi<Record<string, any>>(
-    "/admin/dashboard?from=" + range[0] + "&to=" + range[1],
-  );
+  const q = useApi<Record<string, any>>("/admin/dashboard?from=" + range[0] + "&to=" + range[1]);
   return (
     <>
       <Feedback error={q.error} />
@@ -507,15 +406,7 @@ function Dashboard() {
               if (presets[e.target.value]) setRange(presets[e.target.value]);
             }}
           >
-            {[
-              "Today",
-              "Yesterday",
-              "Last 7 days",
-              "Last 30 days",
-              "This month",
-              "Last month",
-              "Custom",
-            ].map((p) => (
+            {["Today", "Yesterday", "Last 7 days", "Last 30 days", "This month", "Last month", "Custom"].map((p) => (
               <option key={p}>{p}</option>
             ))}
           </select>
@@ -527,8 +418,7 @@ function Dashboard() {
               type="date"
               value={range[i]}
               onChange={(e) => {
-                if (e.target.value)
-                  setRange(range.map((v, j) => (j === i ? e.target.value : v)));
+                if (e.target.value) setRange(range.map((v, j) => (j === i ? e.target.value : v)));
               }}
             />
           </label>
@@ -557,16 +447,9 @@ function Dashboard() {
           "lowStock",
         ].map((k) => (
           <div key={k}>
-            <span>
-              {k === "revenue" ? "Net sales" : k.replace(/([A-Z])/g, " $1")}
-            </span>
+            <span>{k === "revenue" ? "Net sales" : k.replace(/([A-Z])/g, " $1")}</span>
             <h2>
-              {[
-                "grossSales",
-                "revenue",
-                "averageOrderValue",
-                "refundAmount",
-              ].includes(k)
+              {["grossSales", "revenue", "averageOrderValue", "refundAmount"].includes(k)
                 ? rupees(q.data?.[k])
                 : (q.data?.[k] ?? "…")}
             </h2>
@@ -578,12 +461,7 @@ function Dashboard() {
         q.data.sales.map((r: Row) => (
           <p key={String(r.day)}>
             {r.day}{" "}
-            <meter
-              value={Number(r.revenue)}
-              max={Math.max(
-                ...q.data!.sales.map((v: Row) => Number(v.revenue)),
-              )}
-            />{" "}
+            <meter value={Number(r.revenue)} max={Math.max(...q.data!.sales.map((v: Row) => Number(v.revenue)))} />{" "}
             {rupees(Number(r.revenue))}
           </p>
         ))
@@ -605,40 +483,103 @@ function Dashboard() {
 }
 function categoryPayload(form: HTMLFormElement) {
   const fields = new FormData(form);
-  return {...Object.fromEntries(fields), displayOrder: Number(fields.get("displayOrder")), active: fields.has("active")};
+  return {
+    ...Object.fromEntries(fields),
+    displayOrder: Number(fields.get("displayOrder")),
+    active: fields.has("active"),
+  };
 }
 
-function CategoryDetails({category}: {category?: Category}) {
-  return <>
-    <label>Description<textarea name="description" defaultValue={category?.description}/></label>
-    <label>Image URL<input name="image" defaultValue={category?.image}/></label>
-    <label>Display order<input type="number" name="displayOrder" defaultValue={category?.display_order ?? 0}/></label>
-    <label><input name="active" type="checkbox" defaultChecked={category?.active ?? true}/> Visible category</label>
-  </>;
+function CategoryDetails({ category }: { category?: Category }) {
+  return (
+    <>
+      <label>
+        Description
+        <textarea name="description" defaultValue={category?.description} />
+      </label>
+      <label>
+        Image URL
+        <input name="image" defaultValue={category?.image} />
+      </label>
+      <label>
+        Display order
+        <input type="number" name="displayOrder" defaultValue={category?.display_order ?? 0} />
+      </label>
+      <label>
+        <input name="active" type="checkbox" defaultChecked={category?.active ?? true} /> Visible category
+      </label>
+    </>
+  );
 }
 
 function TermEditor() {
-  type Term = {id: number; name: string; kind: string; products: string};
-  const rows = useApi<Term[]>("/admin/terms"), action = useAction();
+  type Term = { id: number; name: string; kind: string; products: string };
+  const rows = useApi<Term[]>("/admin/terms"),
+    action = useAction();
   const [edit, setEdit] = useState<Term | null>(null);
-  return <section><h2>Fragrance families and tags</h2><Feedback error={rows.error || action.error}/>
-    <form key={edit?.id ?? "new"} onSubmit={e=>{
-      e.preventDefault();
-      const form=e.currentTarget, fields=new FormData(form);
-      action.run(async ()=>{
-        await update("/admin/terms"+(edit ? "/"+edit.id : ""), edit ? "PUT" : "POST", {
-          kind: edit?.kind ?? fields.get("kind"), name: fields.get("name"),
-          products: String(fields.get("products")).split(",").map(v=>v.trim()).filter(Boolean).map(Number)
-        });
-        form.reset(); setEdit(null);
-      }, "Taxonomy saved");
-    }}>
-    <label>Type<select name="kind" defaultValue={edit?.kind} disabled={!!edit}><option value="FAMILY">Fragrance family</option><option value="TAG">Product tag</option></select></label>
-    <label>Name<input required maxLength={100} name="name" defaultValue={edit?.name}/></label>
-    <label>Associated product IDs, separated by commas<input name="products" defaultValue={edit?.products} pattern=" *[0-9]+( *, *[0-9]+)* *"/></label>
-    <button disabled={action.busy}>Save taxonomy</button>{edit && <button type="button" onClick={()=>setEdit(null)}>Cancel</button>}
-    </form>{rows.data?.map(row=><div className="admin-row" key={row.id}>{row.name} · {row.kind}
-    <button onClick={()=>setEdit(row)}>Edit</button><button onClick={()=>{if(confirm("Delete "+row.name+"?")) action.run(()=>update("/admin/terms/"+row.id,"DELETE"), "Taxonomy deleted")}}>Delete</button></div>)}</section>;
+  return (
+    <section>
+      <h2>Fragrance families and tags</h2>
+      <Feedback error={rows.error || action.error} />
+      <form
+        key={edit?.id ?? "new"}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = e.currentTarget,
+            fields = new FormData(form);
+          action.run(async () => {
+            await update("/admin/terms" + (edit ? "/" + edit.id : ""), edit ? "PUT" : "POST", {
+              kind: edit?.kind ?? fields.get("kind"),
+              name: fields.get("name"),
+              products: String(fields.get("products"))
+                .split(",")
+                .map((v) => v.trim())
+                .filter(Boolean)
+                .map(Number),
+            });
+            form.reset();
+            setEdit(null);
+          }, "Taxonomy saved");
+        }}
+      >
+        <label>
+          Type
+          <select name="kind" defaultValue={edit?.kind} disabled={!!edit}>
+            <option value="FAMILY">Fragrance family</option>
+            <option value="TAG">Product tag</option>
+          </select>
+        </label>
+        <label>
+          Name
+          <input required maxLength={100} name="name" defaultValue={edit?.name} />
+        </label>
+        <label>
+          Associated product IDs, separated by commas
+          <input name="products" defaultValue={edit?.products} pattern=" *[0-9]+( *, *[0-9]+)* *" />
+        </label>
+        <button disabled={action.busy}>Save taxonomy</button>
+        {edit && (
+          <button type="button" onClick={() => setEdit(null)}>
+            Cancel
+          </button>
+        )}
+      </form>
+      {rows.data?.map((row) => (
+        <div className="admin-row" key={row.id}>
+          {row.name} · {row.kind}
+          <button onClick={() => setEdit(row)}>Edit</button>
+          <button
+            onClick={() => {
+              if (confirm("Delete " + row.name + "?"))
+                action.run(() => update("/admin/terms/" + row.id, "DELETE"), "Taxonomy deleted");
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      ))}
+    </section>
+  );
 }
 
 function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
@@ -651,8 +592,12 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
     [collection, setCollection] = useState(""),
     [stock, setStock] = useState(""),
     [sort, setSort] = useState("newest"),
-    q = useApi<Page<Product>>("/admin/products?"+new URLSearchParams({limit:"24",q:query,status,category,collection,stock,sort,page:String(page)}),!categoriesOnly),
-    collections = useApi<Category[]>("/admin/collections",!categoriesOnly),
+    q = useApi<Page<Product>>(
+      "/admin/products?" +
+        new URLSearchParams({ limit: "24", q: query, status, category, collection, stock, sort, page: String(page) }),
+      !categoriesOnly,
+    ),
+    collections = useApi<Category[]>("/admin/collections", !categoriesOnly),
     cats = useApi<Category[]>("/admin/categories"),
     a = useAction();
   return (
@@ -669,10 +614,7 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
             onSubmit={(e) => {
               e.preventDefault();
               const f = categoryPayload(e.currentTarget);
-              a.run(
-                () => update("/admin/categories", "POST", f),
-                "Category saved",
-              );
+              a.run(() => update("/admin/categories", "POST", f), "Category saved");
             }}
           >
             <label>
@@ -689,27 +631,26 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
                 title="Lowercase letters and numbers, joined by hyphens"
               />
             </label>
-            <CategoryDetails/><button>Save category</button>
+            <CategoryDetails />
+            <button>Save category</button>
           </form>
         </details>
       </div>
-      {!categoriesOnly && <div className="inline">
-        <button
-          className="secondary"
-          disabled={!page}
-          onClick={() => setPage(page - 1)}
-        >
-          Previous
-        </button>
-        <button
-          className="secondary"
-          disabled={(page + 1) * 24 >= (q.data?.total || 0)}
-          onClick={() => setPage(page + 1)}
-        >
-          Next
-        </button>
-      </div>}
-      {categoriesOnly && <TermEditor/>}
+      {!categoriesOnly && (
+        <div className="inline">
+          <button className="secondary" disabled={!page} onClick={() => setPage(page - 1)}>
+            Previous
+          </button>
+          <button
+            className="secondary"
+            disabled={(page + 1) * 24 >= (q.data?.total || 0)}
+            onClick={() => setPage(page + 1)}
+          >
+            Next
+          </button>
+        </div>
+      )}
+      {categoriesOnly && <TermEditor />}
       <details>
         <summary>Manage categories</summary>
         {cats.data?.map((c) => (
@@ -719,34 +660,19 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
             onSubmit={(e) => {
               e.preventDefault();
               const values = categoryPayload(e.currentTarget);
-              a.run(
-                () => update("/admin/categories/" + c.id, "PUT", values),
-                "Category updated",
-              );
+              a.run(() => update("/admin/categories/" + c.id, "PUT", values), "Category updated");
             }}
           >
-            <input
-              name="name"
-              aria-label="Category name"
-              defaultValue={c.name}
-              required
-            />
-            <input
-              name="slug"
-              aria-label="Category URL"
-              defaultValue={c.slug}
-              required
-            />
-            <CategoryDetails category={c}/><button>Save</button>
+            <input name="name" aria-label="Category name" defaultValue={c.name} required />
+            <input name="slug" aria-label="Category URL" defaultValue={c.slug} required />
+            <CategoryDetails category={c} />
+            <button>Save</button>
             <button
               type="button"
               className="secondary"
               onClick={() => {
                 if (confirm("Delete " + c.name + "?"))
-                  a.run(
-                    () => update("/admin/categories/" + c.id, "DELETE"),
-                    "Category deleted",
-                  );
+                  a.run(() => update("/admin/categories/" + c.id, "DELETE"), "Category deleted");
               }}
             >
               Delete
@@ -766,10 +692,77 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
               }}
             />
           </label>
-          <label>Category<select value={category} onChange={e=>{setCategory(e.target.value);setPage(0)}}><option value="">All categories</option>{cats.data?.map(c=><option key={c.id} value={c.slug}>{c.name}</option>)}</select></label>
-          <label>Collection<select value={collection} onChange={e=>{setCollection(e.target.value);setPage(0)}}><option value="">All collections</option>{collections.data?.map(c=><option key={c.id} value={c.slug}>{c.name}</option>)}</select></label>
-          <label>Stock<select value={stock} onChange={e=>{setStock(e.target.value);setPage(0)}}><option value="">All stock levels</option><option value="AVAILABLE">In stock</option><option value="LOW">Low stock</option><option value="OUT">Out of stock</option></select></label>
-          <label>Sort products<select value={sort} onChange={e=>{setSort(e.target.value);setPage(0)}}>{[["newest","Newest"],["price-asc","Lowest price"],["price-desc","Highest price"],["best-selling","Best selling"],["popularity","Popularity"]].map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
+          <label>
+            Category
+            <select
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">All categories</option>
+              {cats.data?.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Collection
+            <select
+              value={collection}
+              onChange={(e) => {
+                setCollection(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">All collections</option>
+              {collections.data?.map((c) => (
+                <option key={c.id} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Stock
+            <select
+              value={stock}
+              onChange={(e) => {
+                setStock(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">All stock levels</option>
+              <option value="AVAILABLE">In stock</option>
+              <option value="LOW">Low stock</option>
+              <option value="OUT">Out of stock</option>
+            </select>
+          </label>
+          <label>
+            Sort products
+            <select
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                setPage(0);
+              }}
+            >
+              {[
+                ["newest", "Newest"],
+                ["price-asc", "Lowest price"],
+                ["price-desc", "Highest price"],
+                ["best-selling", "Best selling"],
+                ["popularity", "Popularity"],
+              ].map(([v, label]) => (
+                <option key={v} value={v}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             Publication status
             <select
@@ -796,11 +789,7 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
               key={status}
               disabled={selected.length === 0 || a.busy}
               onClick={() => {
-                if (
-                  status === "ARCHIVED" &&
-                  !confirm("Archive " + selected.length + " products?")
-                )
-                  return;
+                if (status === "ARCHIVED" && !confirm("Archive " + selected.length + " products?")) return;
                 a.run(async () => {
                   await update("/admin/products/publication", "POST", {
                     ids: selected,
@@ -810,8 +799,7 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
                 }, "Publication updated");
               }}
             >
-              {status === "ACTIVE" ? "Publish" : "Archive"} selected (
-              {selected.length})
+              {status === "ACTIVE" ? "Publish" : "Archive"} selected ({selected.length})
             </button>
           ))}
         </div>
@@ -823,32 +811,20 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
               type="checkbox"
               aria-label={"Select " + p.name}
               checked={selected.includes(p.id)}
-              onChange={(e) =>
-                select(
-                  e.target.checked
-                    ? [...selected, p.id]
-                    : selected.filter((id) => id !== p.id),
-                )
-              }
+              onChange={(e) => select(e.target.checked ? [...selected, p.id] : selected.filter((id) => id !== p.id))}
             />
             <strong>{p.name}</strong>
             <span>
               {statusLabel(p.status)} · {rupees(p.price)}
             </span>
-            <button
-              className="secondary"
-              onClick={() => nav("/admin/products/" + p.id + "/edit")}
-            >
+            <button className="secondary" onClick={() => nav("/admin/products/" + p.id + "/edit")}>
               Edit
             </button>
             <button
               className="textbtn"
               onClick={() => {
                 if (confirm("Archive " + p.name + "?"))
-                  a.run(
-                    () => update("/admin/products/" + p.id, "DELETE"),
-                    "Product archived",
-                  );
+                  a.run(() => update("/admin/products/" + p.id, "DELETE"), "Product archived");
               }}
             >
               Archive
@@ -858,15 +834,7 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
     </>
   );
 }
-function ProductEditor({
-  product: p,
-  cats,
-  close,
-}: {
-  product: Product | null;
-  cats: Category[];
-  close: () => void;
-}) {
+function ProductEditor({ product: p, cats, close }: { product: Product | null; cats: Category[]; close: () => void }) {
   const attributes = [
     "Short description",
     "Fragrance family",
@@ -880,12 +848,10 @@ function ProductEditor({
     "Tags",
   ];
   const [alt, setAlt] = useState<Record<string, string>>(
-    Object.fromEntries(
-      (p?.images || []).map((url, i) => [url, p?.altText?.[i] || ""]),
-    ),
+    Object.fromEntries((p?.images || []).map((url, i) => [url, p?.altText?.[i] || ""])),
   );
   const [images, setImages] = useState(p?.images.join("\n") || ""),
-    [variants, setVariants] = useState<(Omit<Variant, "id"> & {id?: Id; originalStock?: number})[]>(
+    [variants, setVariants] = useState<(Omit<Variant, "id"> & { id?: Id; originalStock?: number })[]>(
       p?.variants.map((v) => ({ ...v, originalStock: v.stock })) || [
         {
           id: undefined as Id | undefined,
@@ -903,26 +869,20 @@ function ProductEditor({
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         a.run(async () => {
-          await update(
-            "/admin/products" + (p ? "/" + p.id : ""),
-            p ? "PUT" : "POST",
-            {
-              ...Object.fromEntries(f),
-              categoryId: Number(f.get("categoryId")),
-              featured: f.has("featured"),
-              customizable: f.has("customizable"),
-              comparePrice: f.get("comparePrice") || null,
-              specifications: Object.fromEntries(
-                attributes.map((k) => [k, f.get("spec." + k) || ""]),
-              ),
-              altText: images
-                .split("\n")
-                .filter(Boolean)
-                .map((url) => alt[url] || ""),
-              images: images.split("\n").filter(Boolean),
-              variants,
-            },
-          );
+          await update("/admin/products" + (p ? "/" + p.id : ""), p ? "PUT" : "POST", {
+            ...Object.fromEntries(f),
+            categoryId: Number(f.get("categoryId")),
+            featured: f.has("featured"),
+            customizable: f.has("customizable"),
+            comparePrice: f.get("comparePrice") || null,
+            specifications: Object.fromEntries(attributes.map((k) => [k, f.get("spec." + k) || ""])),
+            altText: images
+              .split("\n")
+              .filter(Boolean)
+              .map((url) => alt[url] || ""),
+            images: images.split("\n").filter(Boolean),
+            variants,
+          });
           close();
         }, "Product saved");
       }}
@@ -949,22 +909,16 @@ function ProductEditor({
             {k === "description" ? (
               <textarea name={k} defaultValue={p?.[k] || ""} required rows={4} />
             ) : (
-            <input
-              name={k}
-              type={k === "comparePrice" ? "number" : "text"}
-              pattern={k === "slug" ? "[a-z0-9]+(-[a-z0-9]+)*" : undefined}
-              title={k === "slug" ? "Lowercase letters and numbers, joined by hyphens" : undefined}
-              min={k === "comparePrice" ? 0 : undefined}
-              step={k === "comparePrice" ? "0.01" : undefined}
-              defaultValue={p?.[k] || ""}
-              required={[
-                "name",
-                "slug",
-                "description",
-                "fragrance",
-                "waxType",
-              ].includes(k)}
-            />
+              <input
+                name={k}
+                type={k === "comparePrice" ? "number" : "text"}
+                pattern={k === "slug" ? "[a-z0-9]+(-[a-z0-9]+)*" : undefined}
+                title={k === "slug" ? "Lowercase letters and numbers, joined by hyphens" : undefined}
+                min={k === "comparePrice" ? 0 : undefined}
+                step={k === "comparePrice" ? "0.01" : undefined}
+                defaultValue={p?.[k] || ""}
+                required={["name", "slug", "description", "fragrance", "waxType"].includes(k)}
+              />
             )}
           </label>
         ))}
@@ -988,24 +942,14 @@ function ProductEditor({
         </label>
       </div>
       <label>
-        <input type="checkbox" name="featured" defaultChecked={p?.featured} />{" "}
-        Featured
+        <input type="checkbox" name="featured" defaultChecked={p?.featured} /> Featured
       </label>
       <label>
-        <input
-          type="checkbox"
-          name="customizable"
-          defaultChecked={p?.customizable}
-        />{" "}
-        Personalized label
+        <input type="checkbox" name="customizable" defaultChecked={p?.customizable} /> Personalized label
       </label>
       <label>
         Images, one URL per line
-        <textarea
-          required
-          value={images}
-          onChange={(e) => setImages(e.target.value)}
-        />
+        <textarea required value={images} onChange={(e) => setImages(e.target.value)} />
       </label>
       <label>
         Upload photo
@@ -1018,11 +962,7 @@ function ProductEditor({
               a.run(async () => {
                 const f = new FormData();
                 f.append("file", file);
-                const r = await api<{ url: string }>(
-                  "/admin/images",
-                  "POST",
-                  f,
-                );
+                const r = await api<{ url: string }>("/admin/images", "POST", f);
                 setImages((old) => [old, r.url].filter(Boolean).join("\n"));
               });
           }}
@@ -1034,30 +974,15 @@ function ProductEditor({
           .filter(Boolean)
           .map((url, i) => (
             <div key={url + i}>
-              <img
-                width={100}
-                height={100}
-                src={url}
-                alt={alt[url] || "Product preview"}
-              />
+              <img width={100} height={100} src={url} alt={alt[url] || "Product preview"} />
               <label>
                 Photo description
-                <input
-                  value={alt[url] || ""}
-                  onChange={(e) => setAlt({ ...alt, [url]: e.target.value })}
-                />
+                <input value={alt[url] || ""} onChange={(e) => setAlt({ ...alt, [url]: e.target.value })} />
               </label>
               <button
                 type="button"
                 disabled={!i}
-                onClick={() =>
-                  setImages(
-                    [
-                      url,
-                      ...images.split("\n").filter((v) => v && v !== url),
-                    ].join("\n"),
-                  )
-                }
+                onClick={() => setImages([url, ...images.split("\n").filter((v) => v && v !== url)].join("\n"))}
               >
                 Make primary
               </button>
@@ -1082,11 +1007,7 @@ function ProductEditor({
         {attributes.map((k) => (
           <label key={k}>
             {k}
-            <textarea
-              name={"spec." + k}
-              defaultValue={p?.specifications?.[k] || ""}
-              maxLength={3000}
-            />
+            <textarea name={"spec." + k} defaultValue={p?.specifications?.[k] || ""} maxLength={3000} />
           </label>
         ))}
       </details>
@@ -1109,8 +1030,7 @@ function ProductEditor({
                         ? x
                         : {
                             ...x,
-                            [k]:
-                              k === "name" ? e.target.value : +e.target.value,
+                            [k]: k === "name" ? e.target.value : +e.target.value,
                           },
                     ),
                   )
@@ -1118,24 +1038,61 @@ function ProductEditor({
               />
             </label>
           ))}
-          <details><summary>SKU, pricing and inventory details</summary>
-            {(["sku","size","weight","originalPrice","costPrice","lowStockThreshold"] as const).map(key=>{
-              const numeric=["originalPrice","costPrice","lowStockThreshold"].includes(key);
-              return <label key={key}>{{sku:"SKU",size:"Size label",weight:"Weight",originalPrice:"Original price",costPrice:"Cost price",lowStockThreshold:"Low-stock threshold"}[key]}
-                <input type={numeric?"number":"text"} min={0} step={key==="lowStockThreshold"?1:0.01} value={v[key]??""} onChange={e=>{
-                  const value=e.target.value; setVariants(variants.map((row,j)=>j===i?{...row,[key]:value?(numeric?Number(value):value):undefined}:row));
-                }}/></label>;
+          <details>
+            <summary>SKU, pricing and inventory details</summary>
+            {(["sku", "size", "weight", "originalPrice", "costPrice", "lowStockThreshold"] as const).map((key) => {
+              const numeric = ["originalPrice", "costPrice", "lowStockThreshold"].includes(key);
+              return (
+                <label key={key}>
+                  {
+                    {
+                      sku: "SKU",
+                      size: "Size label",
+                      weight: "Weight",
+                      originalPrice: "Original price",
+                      costPrice: "Cost price",
+                      lowStockThreshold: "Low-stock threshold",
+                    }[key]
+                  }
+                  <input
+                    type={numeric ? "number" : "text"}
+                    min={0}
+                    step={key === "lowStockThreshold" ? 1 : 0.01}
+                    value={v[key] ?? ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setVariants(
+                        variants.map((row, j) =>
+                          j === i ? { ...row, [key]: value ? (numeric ? Number(value) : value) : undefined } : row,
+                        ),
+                      );
+                    }}
+                  />
+                </label>
+              );
             })}
-            <label>Variant image<select value={v.image || ""} onChange={e=>setVariants(variants.map((row,j)=>j===i?{...row,image:e.target.value}:row))}>
-              <option value="">Primary product image</option>{images.split("\n").filter(Boolean).map(url=><option key={url} value={url}>{url}</option>)}
-            </select></label>
+            <label>
+              Variant image
+              <select
+                value={v.image || ""}
+                onChange={(e) =>
+                  setVariants(variants.map((row, j) => (j === i ? { ...row, image: e.target.value } : row)))
+                }
+              >
+                <option value="">Primary product image</option>
+                {images
+                  .split("\n")
+                  .filter(Boolean)
+                  .map((url) => (
+                    <option key={url} value={url}>
+                      {url}
+                    </option>
+                  ))}
+              </select>
+            </label>
           </details>
           {variants.length > 1 && (
-            <button
-              type="button"
-              className="textbtn"
-              onClick={() => setVariants(variants.filter((_, j) => j !== i))}
-            >
+            <button type="button" className="textbtn" onClick={() => setVariants(variants.filter((_, j) => j !== i))}>
               Remove variant
             </button>
           )}
@@ -1145,12 +1102,7 @@ function ProductEditor({
         <button
           type="button"
           className="secondary"
-          onClick={() =>
-            setVariants([
-              ...variants,
-              { id: undefined, name: "", price: 0, stock: 0 },
-            ])
-          }
+          onClick={() => setVariants([...variants, { id: undefined, name: "", price: 0, stock: 0 }])}
         >
           Add variant
         </button>
@@ -1165,13 +1117,11 @@ function ProductEditor({
 }
 function Orders() {
   const [q, search] = useState(""),
-    [filters, setFilters] = useState<Record<string,string>>({}),
+    [filters, setFilters] = useState<Record<string, string>>({}),
     [page, setPage] = useState(0),
     { id = "" } = useParams(),
     nav = useNavigate(),
-    rows = useApi<Page<Order>>(
-      "/admin/orders?"+new URLSearchParams({q,page:String(page),...filters}),
-    ),
+    rows = useApi<Page<Order>>("/admin/orders?" + new URLSearchParams({ q, page: String(page), ...filters })),
     detail = useApi<Order>("/admin/orders/" + id, !!id),
     a = useAction();
   return (
@@ -1187,15 +1137,51 @@ function Orders() {
           }}
         />
         {Object.entries({
-          orderStatus:["CREATED","CONFIRMED","PROCESSING","COMPLETED","CANCELLED"],
-          paymentStatus:["PENDING","AUTHORIZED","PAID","FAILED","PARTIALLY_REFUNDED","REFUNDED"],
-          fulfillmentStatus:["UNFULFILLED","PACKING","SHIPPED","OUT_FOR_DELIVERY","DELIVERED","RETURNED"],
-          sort:["newest","oldest","total-asc","total-desc"]
-        }).map(([key,options])=><label key={key}>{({orderStatus:"Order status",paymentStatus:"Payment status",fulfillmentStatus:"Fulfillment status",sort:"Sort orders"} as Record<string,string>)[key]}
-          <select value={filters[key] || (key==="sort"?"newest":"")} onChange={e=>{setFilters({...filters,[key]:e.target.value});setPage(0)}}>
-            {key!=="sort" && <option value="">All</option>}{options.map(v=><option key={v} value={v}>{v.replaceAll("_"," ").replaceAll("-"," ")}</option>)}
-          </select></label>)}
-        {["from","to"].map(key=><label key={key}>{key==="from"?"From date":"Through date"}<input type="date" value={filters[key]||""} onChange={e=>{setFilters({...filters,[key]:e.target.value});setPage(0)}}/></label>)}
+          orderStatus: ["CREATED", "CONFIRMED", "PROCESSING", "COMPLETED", "CANCELLED"],
+          paymentStatus: ["PENDING", "AUTHORIZED", "PAID", "FAILED", "PARTIALLY_REFUNDED", "REFUNDED"],
+          fulfillmentStatus: ["UNFULFILLED", "PACKING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "RETURNED"],
+          sort: ["newest", "oldest", "total-asc", "total-desc"],
+        }).map(([key, options]) => (
+          <label key={key}>
+            {
+              (
+                {
+                  orderStatus: "Order status",
+                  paymentStatus: "Payment status",
+                  fulfillmentStatus: "Fulfillment status",
+                  sort: "Sort orders",
+                } as Record<string, string>
+              )[key]
+            }
+            <select
+              value={filters[key] || (key === "sort" ? "newest" : "")}
+              onChange={(e) => {
+                setFilters({ ...filters, [key]: e.target.value });
+                setPage(0);
+              }}
+            >
+              {key !== "sort" && <option value="">All</option>}
+              {options.map((v) => (
+                <option key={v} value={v}>
+                  {v.replaceAll("_", " ").replaceAll("-", " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        {["from", "to"].map((key) => (
+          <label key={key}>
+            {key === "from" ? "From date" : "Through date"}
+            <input
+              type="date"
+              value={filters[key] || ""}
+              onChange={(e) => {
+                setFilters({ ...filters, [key]: e.target.value });
+                setPage(0);
+              }}
+            />
+          </label>
+        ))}
       </div>
       <Feedback error={rows.error || detail.error || a.error} />
       {rows.data?.items.map((o) => (
@@ -1208,9 +1194,8 @@ function Orders() {
           {/* Full ID stays in the accessible name so pasted IDs can be matched. */}
           <span className="sr-only">Order {o.id} </span>
           <span aria-hidden="true">{shortId(o.id)}</span> ·{" "}
-          {new Date(o.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
-          {o.email} · {statusLabel(o.status)} · {o.paymentMethod === "COD" ? "Cash on delivery" : "Razorpay"} ·{" "}
-          {rupees(o.total)}
+          {new Date(o.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {o.email} ·{" "}
+          {statusLabel(o.status)} · {o.paymentMethod === "COD" ? "Cash on delivery" : "Razorpay"} · {rupees(o.total)}
         </button>
       ))}
       {rows.data && !rows.data.items.length && (
@@ -1220,10 +1205,7 @@ function Orders() {
         <button disabled={!page} onClick={() => setPage(page - 1)}>
           Previous
         </button>
-        <button
-          disabled={(page + 1) * 30 >= (rows.data?.total || 0)}
-          onClick={() => setPage(page + 1)}
-        >
+        <button disabled={(page + 1) * 30 >= (rows.data?.total || 0)} onClick={() => setPage(page + 1)}>
           Next
         </button>
       </div>
@@ -1242,9 +1224,7 @@ function Orders() {
               return (
                 ad && (
                   <address key={k}>
-                    <strong>
-                      {k === "shippingAddress" ? "Ship to" : "Bill to"}
-                    </strong>
+                    <strong>{k === "shippingAddress" ? "Ship to" : "Bill to"}</strong>
                     <br />
                     {ad.name}
                     <br />
@@ -1258,10 +1238,9 @@ function Orders() {
               );
             })}
           </div>
-          {detail.data.paymentMethod === "RAZORPAY" &&
-            detail.data.status === "DELIVERED" && (
-              <PartialRefundForm key={id} id={id} />
-            )}
+          {detail.data.paymentMethod === "RAZORPAY" && detail.data.status === "DELIVERED" && (
+            <PartialRefundForm key={id} id={id} />
+          )}
           {detail.data.partialRefunds?.map((r) => (
             <div className="admin-row" key={r.id}>
               {rupees(r.amount)} · {r.reason} · {statusLabel(r.status)}
@@ -1270,15 +1249,7 @@ function Orders() {
                   disabled={a.busy}
                   onClick={() =>
                     a.run(
-                      () =>
-                        update(
-                          "/admin/orders/" +
-                            id +
-                            "/partial-refunds/" +
-                            r.id +
-                            "/submit",
-                          "POST",
-                        ),
+                      () => update("/admin/orders/" + id + "/partial-refunds/" + r.id + "/submit", "POST"),
                       "Refund submitted",
                     )
                   }
@@ -1323,7 +1294,16 @@ function Orders() {
             {(["subtotal", "discount", "shipping", "giftWrapFee", "tax", "total"] as const).map((key) => (
               <div key={key}>
                 <dt>
-                  {{ subtotal: "Subtotal", discount: "Discount", shipping: "Shipping", giftWrapFee: "Gift wrapping", tax: "Tax", total: "Total" }[key]}
+                  {
+                    {
+                      subtotal: "Subtotal",
+                      discount: "Discount",
+                      shipping: "Shipping",
+                      giftWrapFee: "Gift wrapping",
+                      tax: "Tax",
+                      total: "Total",
+                    }[key]
+                  }
                 </dt>
                 <dd>
                   {key === "discount" && Number(detail.data?.discount) > 0 ? "−" : ""}
@@ -1333,61 +1313,89 @@ function Orders() {
             ))}
           </dl>
           {detail.data.giftMessage && <p>Gift message · {detail.data.giftMessage}</p>}
-          {detail.data.trackingNumber && <p>{detail.data.carrier} · {detail.data.trackingNumber}</p>}
+          {detail.data.trackingNumber && (
+            <p>
+              {detail.data.carrier} · {detail.data.trackingNumber}
+            </p>
+          )}
           <h3>Order timeline</h3>
-          <ol>{detail.data.timeline?.map((event,i)=><li key={i}>{new Date(event.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {statusLabel(event.status)}</li>)}</ol>
+          <ol>
+            {detail.data.timeline?.map((event, i) => (
+              <li key={i}>
+                {new Date(event.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} ·{" "}
+                {statusLabel(event.status)}
+              </li>
+            ))}
+          </ol>
           <h3>Internal notes</h3>
-          {detail.data.supportNotes?.map((note,i)=><p key={i}>{note.body}<br/><small>{note.author} · {new Date(note.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</small></p>)}
-          <form onSubmit={e=>{e.preventDefault();const form=e.currentTarget,body=new FormData(form).get("body");a.run(async()=>{await update("/admin/orders/"+id+"/notes","POST",{body});form.reset()}, "Internal note added");}}>
-            <label>New internal note<textarea required name="body" maxLength={1500}/></label><button disabled={a.busy}>Add note</button>
-          </form>
-          {!!detail.data.allowedTransitions?.length && (<form
+          {detail.data.supportNotes?.map((note, i) => (
+            <p key={i}>
+              {note.body}
+              <br />
+              <small>
+                {note.author} ·{" "}
+                {new Date(note.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+              </small>
+            </p>
+          ))}
+          <form
             onSubmit={(e) => {
               e.preventDefault();
-              const f = Object.fromEntries(new FormData(e.currentTarget));
-              if(f.status==="CANCELLED" && !confirm("Cancel this order and release its stock?")) return;
-              a.run(
-                () => update("/admin/orders/" + id + "/status", "PUT", f),
-                "Order updated",
-              );
+              const form = e.currentTarget,
+                body = new FormData(form).get("body");
+              a.run(async () => {
+                await update("/admin/orders/" + id + "/notes", "POST", { body });
+                form.reset();
+              }, "Internal note added");
             }}
           >
             <label>
-              Status
-              <select name="status">
-                {detail.data.allowedTransitions.map((v) => (
-                  <option key={v} value={v}>
-                    {statusLabel(v)}
-                  </option>
-                ))}
-              </select>
+              New internal note
+              <textarea required name="body" maxLength={1500} />
             </label>
-            <label>
-              Carrier
-              <input name="carrier" />
-            </label>
-            <label>
-              Tracking number
-              <input name="trackingNumber" />
-            </label>
-            <label>
-              Courier tracking URL
-              <input name="trackingUrl" type="url" placeholder="https://" />
-            </label>
-            <button disabled={a.busy}>Update order</button>
-          </form>)}
+            <button disabled={a.busy}>Add note</button>
+          </form>
+          {!!detail.data.allowedTransitions?.length && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = Object.fromEntries(new FormData(e.currentTarget));
+                if (f.status === "CANCELLED" && !confirm("Cancel this order and release its stock?")) return;
+                a.run(() => update("/admin/orders/" + id + "/status", "PUT", f), "Order updated");
+              }}
+            >
+              <label>
+                Status
+                <select name="status">
+                  {detail.data.allowedTransitions.map((v) => (
+                    <option key={v} value={v}>
+                      {statusLabel(v)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Carrier
+                <input name="carrier" />
+              </label>
+              <label>
+                Tracking number
+                <input name="trackingNumber" />
+              </label>
+              <label>
+                Courier tracking URL
+                <input name="trackingUrl" type="url" placeholder="https://" />
+              </label>
+              <button disabled={a.busy}>Update order</button>
+            </form>
+          )}
           <div className="inline">
             {["invoice", "packing-slip"].map((doc) => (
               <button
                 key={doc}
                 className="secondary"
                 onClick={() =>
-                  a.run(() =>
-                    downloadDocument(
-                      "/admin/orders/" + id + "/" + doc,
-                      doc + "-" + id + ".txt",
-                    ),
-                  )
+                  a.run(() => downloadDocument("/admin/orders/" + id + "/" + doc, doc + "-" + id + ".txt"))
                 }
               >
                 Download {doc.replace("-", " ")}
@@ -1398,17 +1406,9 @@ function Orders() {
                 onClick={() =>
                   a.run(async () => {
                     if (detail.data?.paymentMethod === "COD") {
-                      const reference = prompt(
-                        "Enter the completed reimbursement reference",
-                      );
-                      if (reference)
-                        await update(
-                          "/admin/orders/" + id + "/cod-reimbursement",
-                          "POST",
-                          { reference },
-                        );
-                    } else
-                      await update("/admin/orders/" + id + "/refund", "POST");
+                      const reference = prompt("Enter the completed reimbursement reference");
+                      if (reference) await update("/admin/orders/" + id + "/cod-reimbursement", "POST", { reference });
+                    } else await update("/admin/orders/" + id + "/refund", "POST");
                   })
                 }
               >
@@ -1444,47 +1444,20 @@ function Settings() {
             );
           }}
         >
-          {(
-            [
-              "standardFee",
-              "expressFee",
-              "giftWrapFee",
-              "freeShippingThreshold",
-              "taxRate",
-            ] as const
-          ).map((k) => (
+          {(["standardFee", "expressFee", "giftWrapFee", "freeShippingThreshold", "taxRate"] as const).map((k) => (
             <label key={k}>
               {label(k)}
-              <input
-                name={k}
-                type="number"
-                required
-                min="0"
-                step=".01"
-                defaultValue={q.data![k]}
-              />
+              <input name={k} type="number" required min="0" step=".01" defaultValue={q.data![k]} />
             </label>
           ))}
           <label>
-            <input
-              name="codEnabled"
-              type="checkbox"
-              defaultChecked={q.data.codEnabled}
-            />{" "}
-            Enable COD
+            <input name="codEnabled" type="checkbox" defaultChecked={q.data.codEnabled} /> Enable COD
           </label>
           <label>
-            <input
-              type="checkbox"
-              name="onlineEnabled"
-              defaultChecked={q.data.onlineEnabled}
-            />{" "}
-            Enable Razorpay checkout
+            <input type="checkbox" name="onlineEnabled" defaultChecked={q.data.onlineEnabled} /> Enable Razorpay
+            checkout
           </label>
-          <p>
-            Online payment{" "}
-            {q.data.onlineAvailable ? "available" : "unavailable"}
-          </p>
+          <p>Online payment {q.data.onlineAvailable ? "available" : "unavailable"}</p>
           <button>Save configuration</button>
         </form>
       )}
@@ -1539,13 +1512,8 @@ function Customers() {
     details = useApi<Row>("/admin/customers/" + id, !!id),
     selected = details.data,
     [page, setPage] = useState(0),
-    q = useApi<Row[]>(
-      "/admin/customers?q=" + encodeURIComponent(term) + "&page=" + page,
-    ),
-    orders = useApi<Page<Order>>(
-      "/admin/customers/" + selected?.id + "/orders",
-      !!selected,
-    ),
+    q = useApi<Row[]>("/admin/customers?q=" + encodeURIComponent(term) + "&page=" + page),
+    orders = useApi<Page<Order>>("/admin/customers/" + selected?.id + "/orders", !!selected),
     a = useAction();
   return (
     <>
@@ -1560,11 +1528,7 @@ function Customers() {
       />
       <Feedback error={q.error || details.error || a.error} />
       {q.data?.map((r) => (
-        <button
-          className="secondary admin-row"
-          key={String(r.id)}
-          onClick={() => nav("/admin/customers/" + r.id)}
-        >
+        <button className="secondary admin-row" key={String(r.id)} onClick={() => nav("/admin/customers/" + r.id)}>
           {r.name} · {r.email}
         </button>
       ))}
@@ -1573,10 +1537,7 @@ function Customers() {
           <button disabled={!page} onClick={() => setPage(page - 1)}>
             Previous
           </button>
-          <button
-            disabled={q.data?.length !== 50}
-            onClick={() => setPage(page + 1)}
-          >
+          <button disabled={q.data?.length !== 50} onClick={() => setPage(page + 1)}>
             Next
           </button>
         </div>
@@ -1598,19 +1559,11 @@ function Customers() {
           }}
         >
           <label>
-            <input
-              name="active"
-              type="checkbox"
-              defaultChecked={!!selected.active}
-            />{" "}
-            Active account
+            <input name="active" type="checkbox" defaultChecked={!!selected.active} /> Active account
           </label>
           <label>
             Support notes
-            <textarea
-              name="notes"
-              defaultValue={String(selected.support_notes || "")}
-            />
+            <textarea name="notes" defaultValue={String(selected.support_notes || "")} />
           </label>
           <button>Save customer</button>
           <Table rows={(orders.data?.items || []) as unknown as Row[]} />
@@ -1762,8 +1715,14 @@ function StudioSettings() {
     >
       {Object.entries(q.data || {}).map(([k, v]) => (
         <label key={k}>
-          {k.replace(/[A-Z]/g, letter => " "+letter.toLowerCase())}
-          <input name={k} defaultValue={v} required={["storeName","heroHeading","heroSubheading","heroImage","emailSubject","emailBody"].includes(k)} />
+          {k.replace(/[A-Z]/g, (letter) => " " + letter.toLowerCase())}
+          <input
+            name={k}
+            defaultValue={v}
+            required={["storeName", "heroHeading", "heroSubheading", "heroImage", "emailSubject", "emailBody"].includes(
+              k,
+            )}
+          />
         </label>
       ))}
       <button disabled={a.busy || !q.data}>Save studio settings</button>
@@ -1787,15 +1746,14 @@ function CollectionsEditor() {
           const form = e.currentTarget,
             f = new FormData(form);
           action.run(async () => {
-            await update(
-              "/admin/collections" + (edit ? "/" + edit.id : ""),
-              edit ? "PUT" : "POST",
-              {
-                ...Object.fromEntries(f),
-                active: f.has("active"), featured: f.has("featured"), startsOn: f.get("startsOn") || null, endsOn: f.get("endsOn") || null,
-                products: f.getAll("products").map(Number),
-              },
-            );
+            await update("/admin/collections" + (edit ? "/" + edit.id : ""), edit ? "PUT" : "POST", {
+              ...Object.fromEntries(f),
+              active: f.has("active"),
+              featured: f.has("featured"),
+              startsOn: f.get("startsOn") || null,
+              endsOn: f.get("endsOn") || null,
+              products: f.getAll("products").map(Number),
+            });
             form.reset();
             setEdit(null);
           }, "Collection saved");
@@ -1836,16 +1794,19 @@ function CollectionsEditor() {
           ))}
         </fieldset>
         <label>
-          <input
-            type="checkbox"
-            name="active"
-            defaultChecked={edit ? !!edit.active : true}
-          />{" "}
-          Published
+          <input type="checkbox" name="active" defaultChecked={edit ? !!edit.active : true} /> Published
         </label>
-        <label>First published date<input type="date" name="startsOn" defaultValue={String(edit?.starts_on ?? "")}/></label>
-        <label>Last published date<input type="date" name="endsOn" defaultValue={String(edit?.ends_on ?? "")}/></label>
-        <label><input type="checkbox" name="featured" defaultChecked={!!edit?.featured}/> Featured collection</label>
+        <label>
+          First published date
+          <input type="date" name="startsOn" defaultValue={String(edit?.starts_on ?? "")} />
+        </label>
+        <label>
+          Last published date
+          <input type="date" name="endsOn" defaultValue={String(edit?.ends_on ?? "")} />
+        </label>
+        <label>
+          <input type="checkbox" name="featured" defaultChecked={!!edit?.featured} /> Featured collection
+        </label>
         <button disabled={action.busy}>Save collection</button>
         {edit && (
           <button type="button" onClick={() => setEdit(null)}>
@@ -1860,10 +1821,7 @@ function CollectionsEditor() {
           <button
             onClick={() => {
               if (confirm("Delete " + r.name + "?"))
-                action.run(
-                  () => update("/admin/collections/" + r.id, "DELETE"),
-                  "Collection deleted",
-                );
+                action.run(() => update("/admin/collections/" + r.id, "DELETE"), "Collection deleted");
             }}
           >
             Delete
@@ -1875,15 +1833,11 @@ function CollectionsEditor() {
 }
 
 function Editorial() {
-  const rows =
-      useApi<{ slug: string; title: string; body: string }[]>("/admin/content"),
+  const rows = useApi<{ slug: string; title: string; body: string }[]>("/admin/content"),
     action = useAction();
   return (
     <>
-      <p>
-        Review legal and policy language with the business owner before
-        publishing.
-      </p>
+      <p>Review legal and policy language with the business owner before publishing.</p>
       <Feedback error={rows.error || action.error} />
       {rows.data?.map((row) => (
         <details key={row.slug}>
@@ -1892,10 +1846,7 @@ function Editorial() {
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget),
-                publish =
-                  (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                    "value",
-                  ) === "publish";
+                publish = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "publish";
               action.run(
                 () =>
                   update("/admin/content/" + row.slug, "PUT", {

@@ -15,12 +15,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class RequestIdentity extends OncePerRequestFilter {
     @Override
-    protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)
-            throws IOException,ServletException {
-        String id=UUID.randomUUID().toString();
-        response.setHeader("X-Request-ID",id);
-        try(var context=MDC.putCloseable("requestId",id)){
-            chain.doFilter(request,response);
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws IOException, ServletException {
+        String id = UUID.randomUUID().toString();
+        response.setHeader("X-Request-ID", id);
+        try (var context = MDC.putCloseable("requestId", id)) {
+            chain.doFilter(request, response);
         }
     }
 }

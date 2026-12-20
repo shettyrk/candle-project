@@ -68,14 +68,8 @@ test("validates shipping and independent billing fields", () => {
     line1: "1 Street",
     line2: "",
   };
-  assert.equal(
-    application.addressSchema.safeParse({ ...address, pin: "000000" }).success,
-    false,
-  );
-  assert.equal(
-    application.addressSchema.safeParse({ ...address, phone: "123" }).success,
-    false,
-  );
+  assert.equal(application.addressSchema.safeParse({ ...address, pin: "000000" }).success, false);
+  assert.equal(application.addressSchema.safeParse({ ...address, phone: "123" }).success, false);
   const f = new FormData();
   for (const [k, v] of Object.entries(address)) f.set("bill-" + k, v);
   assert.deepEqual(application.readAddress(f, "bill-"), address);
@@ -97,28 +91,17 @@ test("cart writes carry the same guest capability across requests", async () => 
   };
   await application.api("/cart/items", "POST", { variantId: 7, quantity: 1 });
   await application.api("/cart/items/7", "PUT", { quantity: 2 });
-  assert.equal(
-    requests[0].headers["X-Guest-Token"],
-    requests[1].headers["X-Guest-Token"],
-  );
+  assert.equal(requests[0].headers["X-Guest-Token"], requests[1].headers["X-Guest-Token"]);
   assert.deepEqual(JSON.parse(requests[1].body), { quantity: 2 });
 });
 test("backend stock conflict is surfaced to caller", async () => {
-  globalThis.fetch = async () =>
-    new Response('{"detail":"Sold out"}', { status: 409 });
-  await assert.rejects(
-    application.api("/cart/items", "POST", { variantId: 1, quantity: 9 }),
-    /Sold out/,
-  );
+  globalThis.fetch = async () => new Response('{"detail":"Sold out"}', { status: 409 });
+  await assert.rejects(application.api("/cart/items", "POST", { variantId: 1, quantity: 9 }), /Sold out/);
 });
 
 const el = React.createElement;
 async function guarded(guard, role, from) {
-  application.useStore
-    .getState()
-    .setAuth(
-      role ? { roles: [role], role, email: "buyer@example.test" } : null,
-    );
+  application.useStore.getState().setAuth(role ? { roles: [role], role, email: "buyer@example.test" } : null);
   const root = createRoot(document.getElementById("root"));
   await act(() =>
     root.render(
@@ -128,16 +111,10 @@ async function guarded(guard, role, from) {
         el(
           Routes,
           null,
-          el(
-            Route,
-            { element: el(guard) },
-            el(Route, { path: from, element: el("p", null, "Allowed route") }),
-          ),
+          el(Route, { element: el(guard) }, el(Route, { path: from, element: el("p", null, "Allowed route") })),
           ...["/admin/login", "/admin/dashboard", "/account", "/login"]
             .filter((v) => v !== from)
-            .map((path) =>
-              el(Route, { key: path, path, element: el("p", null, path) }),
-            ),
+            .map((path) => el(Route, { key: path, path, element: el("p", null, path) })),
         ),
       ),
     ),
@@ -147,28 +124,13 @@ async function guarded(guard, role, from) {
   return visible;
 }
 test("admin guard redirects anonymous users and renders forbidden for customers", async () => {
-  assert.equal(
-    await guarded(application.AdminRoute, null, "/admin/products"),
-    "/admin/login",
-  );
-  assert.match(
-    await guarded(application.AdminRoute, "CUSTOMER", "/admin/products"),
-    /Access denied/,
-  );
-  assert.equal(
-    await guarded(application.AdminRoute, "ADMIN", "/admin/products"),
-    "Allowed route",
-  );
+  assert.equal(await guarded(application.AdminRoute, null, "/admin/products"), "/admin/login");
+  assert.match(await guarded(application.AdminRoute, "CUSTOMER", "/admin/products"), /Access denied/);
+  assert.equal(await guarded(application.AdminRoute, "ADMIN", "/admin/products"), "Allowed route");
 });
 test("guest login redirects a signed-in administrator and customer to their respective portals", async () => {
-  assert.equal(
-    await guarded(application.GuestRoute, "ADMIN", "/login"),
-    "/admin/dashboard",
-  );
-  assert.equal(
-    await guarded(application.GuestRoute, "CUSTOMER", "/login"),
-    "/account",
-  );
+  assert.equal(await guarded(application.GuestRoute, "ADMIN", "/login"), "/admin/dashboard");
+  assert.equal(await guarded(application.GuestRoute, "CUSTOMER", "/login"), "/account");
 });
 test("reload rotates the cookie and reads identity from the authenticated endpoint", async () => {
   localStorage.setItem("gw-session", "1");

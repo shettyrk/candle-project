@@ -39,13 +39,7 @@ export function StatusPage({ status }: { status: 401 | 403 | 404 }) {
   return (
     <main className="access-state">
       <small>{status}</small>
-      <h1>
-        {status === 403
-          ? "Access denied"
-          : status === 401
-            ? "Sign in required"
-            : "Page not found"}
-      </h1>
+      <h1>{status === 403 ? "Access denied" : status === 401 ? "Sign in required" : "Page not found"}</h1>
       <p>
         {status === 403
           ? "Your account does not have access to this area."
@@ -65,14 +59,7 @@ export function ProtectedRoute({ admin = false }: { admin?: boolean }) {
   return auth ? (
     <Outlet />
   ) : (
-    <Navigate
-      replace
-      to={
-        admin
-          ? "/admin/login"
-          : "/login?next=" + encodeURIComponent(loc.pathname)
-      }
-    />
+    <Navigate replace to={admin ? "/admin/login" : "/login?next=" + encodeURIComponent(loc.pathname)} />
   );
 }
 export function AdminRoute() {
@@ -87,26 +74,11 @@ export function AdminRoute() {
 }
 export function CustomerRoute() {
   const auth = useStore((s) => s.auth);
-  return auth?.roles.includes("ADMIN") ? (
-    <Navigate replace to="/admin/dashboard" />
-  ) : (
-    <ProtectedRoute />
-  );
+  return auth?.roles.includes("ADMIN") ? <Navigate replace to="/admin/dashboard" /> : <ProtectedRoute />;
 }
 export function RoleBasedRedirect() {
   const auth = useStore((s) => s.auth);
-  return (
-    <Navigate
-      replace
-      to={
-        auth?.roles.includes("ADMIN")
-          ? "/admin/dashboard"
-          : auth
-            ? "/account"
-            : "/login"
-      }
-    />
-  );
+  return <Navigate replace to={auth?.roles.includes("ADMIN") ? "/admin/dashboard" : auth ? "/account" : "/login"} />;
 }
 export function GuestRoute({ admin = false }: { admin?: boolean }) {
   const auth = useStore((s) => s.auth);

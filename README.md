@@ -46,6 +46,7 @@ make env          # create .env with generated secrets
 make up           # build and start the full stack
 make test         # backend + frontend tests
 make build        # backend runtime + frontend bundle
+make format       # auto-format Java and frontend code
 make help         # list all targets
 ```
 

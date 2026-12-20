@@ -1,6 +1,12 @@
 export type Id = string | number;
 export interface Variant {
-  sku?: string; size?: string; weight?: string; originalPrice?: number; costPrice?: number; lowStockThreshold?: number; image?: string;
+  sku?: string;
+  size?: string;
+  weight?: string;
+  originalPrice?: number;
+  costPrice?: number;
+  lowStockThreshold?: number;
+  image?: string;
   id: Id;
   name: string;
   price: number;
@@ -38,7 +44,10 @@ export interface Page<T> {
   total: number;
 }
 export interface Category {
-  description?: string; image?: string; display_order?: number; active?: boolean;
+  description?: string;
+  image?: string;
+  display_order?: number;
+  active?: boolean;
   id: Id;
   slug: string;
   name: string;
@@ -91,9 +100,12 @@ export interface Address {
   phone: string;
 }
 export interface Order {
-  subtotal?: number; discount?: number; shipping?: number; tax?: number;
+  subtotal?: number;
+  discount?: number;
+  shipping?: number;
+  tax?: number;
   allowedTransitions?: string[];
-  supportNotes?: {body:string; author:string; created_at:string}[];
+  supportNotes?: { body: string; author: string; created_at: string }[];
 
   giftWrap?: boolean;
   giftWrapFee?: number;
@@ -140,7 +152,9 @@ export interface Options {
   taxRate: number;
 }
 export interface Review {
-  title?: string; verifiedPurchase?: boolean; own?: boolean;
+  title?: string;
+  verifiedPurchase?: boolean;
+  own?: boolean;
   id: Id;
   name?: string;
   rating: number;

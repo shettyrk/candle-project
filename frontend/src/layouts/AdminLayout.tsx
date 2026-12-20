@@ -1,37 +1,11 @@
 import { useEffect, useState } from "react";
-import {
-  Link,
-  NavLink,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
-import {
-  Bell,
-  ChevronRight,
-  ExternalLink,
-  Flame,
-  Menu,
-  Search,
-  UserRound,
-} from "lucide-react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Bell, ChevronRight, ExternalLink, Flame, Menu, Search, UserRound } from "lucide-react";
 import { logoutSession, useApi, useStore } from "../api";
 import { useAction, Feedback } from "../ui";
 const groups = [
   ["Workspace", ["dashboard", "analytics", "reports"]],
-  [
-    "Commerce",
-    [
-      "orders",
-      "products",
-      "categories",
-      "collections",
-      "inventory",
-      "payments",
-      "refunds",
-      "shipments",
-    ],
-  ],
+  ["Commerce", ["orders", "products", "categories", "collections", "inventory", "payments", "refunds", "shipments"]],
   ["Customers", ["customers", "reviews", "coupons", "marketing", "newsletter"]],
   ["Store", ["content", "media", "notifications", "audit-logs", "settings"]],
 ] as const;
@@ -58,18 +32,13 @@ export function AdminLayout() {
       "/admin/search?q=" + encodeURIComponent(query),
       query.length > 1 && panel === "search",
     ),
-    alerts = useApi<{ label: string; href: string }[]>(
-      "/admin/activity",
-      panel === "notifications",
-    );
+    alerts = useApi<{ label: string; href: string }[]>("/admin/activity", panel === "notifications");
   const parts = loc.pathname.split("/").filter(Boolean).slice(1);
   useEffect(() => {
     setPanel("");
     setMobile(false);
     setTerm("");
-    document.title =
-      title(loc.pathname.split("/").pop() || "Dashboard") +
-      " · Glow & Wick Admin";
+    document.title = title(loc.pathname.split("/").pop() || "Dashboard") + " · Glow & Wick Admin";
   }, [loc.pathname]);
   useEffect(() => {
     if (notice) {
@@ -79,11 +48,7 @@ export function AdminLayout() {
   }, [notice, notify]);
   return (
     <div
-      className={
-        "admin-shell " +
-        (collapsed ? " condensed" : "") +
-        (mobile ? " drawer-open" : "")
-      }
+      className={"admin-shell " + (collapsed ? " condensed" : "") + (mobile ? " drawer-open" : "")}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           setPanel("");
@@ -118,9 +83,7 @@ export function AdminLayout() {
             className="icon"
             aria-label="Toggle sidebar"
             onClick={() =>
-              window.matchMedia("(max-width:800px)").matches
-                ? setMobile(!mobile)
-                : setCollapsed(!collapsed)
+              window.matchMedia("(max-width:800px)").matches ? setMobile(!mobile) : setCollapsed(!collapsed)
             }
           >
             <Menu />
@@ -157,9 +120,7 @@ export function AdminLayout() {
               className="icon"
               aria-label="Notifications"
               aria-expanded={panel === "notifications"}
-              onClick={() =>
-                setPanel(panel === "notifications" ? "" : "notifications")
-              }
+              onClick={() => setPanel(panel === "notifications" ? "" : "notifications")}
             >
               <Bell />
             </button>
