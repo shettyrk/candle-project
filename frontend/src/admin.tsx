@@ -120,6 +120,7 @@ export function Admin() {
       {["settings/general", "settings/email"].map((path) => (
         <Route key={path} path={path} element={screen("Studio settings", <StudioSettings />)} />
       ))}
+      <Route path="team" element={screen("Administrators", <Team />)} />
       {["profile", "settings/security"].map((path) => (
         <Route key={path} path={path} element={screen("Administrator account", <SecurityPanel />)} />
       ))}
@@ -1503,6 +1504,43 @@ function Zones() {
         <Feedback error={q.error || a.error} />
       </form>
     </details>
+  );
+}
+/** Lists administrators and lets a signed-in admin create another one. */
+function Team() {
+  const admins = useApi<Row[]>("/admin/team"),
+    action = useAction();
+  return (
+    <>
+      <Feedback error={admins.error || action.error} />
+      <Table rows={admins.data || []} />
+      <h2>Add an administrator</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = e.currentTarget,
+            values = Object.fromEntries(new FormData(form));
+          action.run(async () => {
+            await update("/admin/team", "POST", values);
+            form.reset();
+          }, "Administrator created");
+        }}
+      >
+        <label>
+          Name
+          <input name="name" maxLength={100} required />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" maxLength={254} autoComplete="off" required />
+        </label>
+        <label>
+          Password (at least 14 characters)
+          <input name="password" type="password" minLength={14} maxLength={72} autoComplete="new-password" required />
+        </label>
+        <button disabled={action.busy}>Create administrator</button>
+      </form>
+    </>
   );
 }
 function Customers() {
