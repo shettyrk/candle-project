@@ -19,11 +19,7 @@ export function SubscriptionLink() {
     <section className="section narrow">
       <h1>{confirming ? "Confirm subscription" : "Unsubscribe"}</h1>
       {done ? (
-        <p>
-          {confirming
-            ? "Your subscription is confirmed."
-            : "Your subscription has been removed."}
-        </p>
+        <p>{confirming ? "Your subscription is confirmed." : "Your subscription has been removed."}</p>
       ) : (
         <button
           disabled={operation.busy}
@@ -67,20 +63,11 @@ export function Preferences() {
     >
       <h2>Communication preferences</h2>
       <label>
-        <input
-          type="checkbox"
-          name="subscribe"
-          defaultChecked={state.data.subscribed}
-        />{" "}
-        Studio newsletter and offers
+        <input type="checkbox" name="subscribe" defaultChecked={state.data.subscribed} /> Studio newsletter and offers
       </label>
       <label>
-        <input
-          type="checkbox"
-          name="reminders"
-          defaultChecked={state.data.reminders}
-        />{" "}
-        Email me about candles left in my bag
+        <input type="checkbox" name="reminders" defaultChecked={state.data.reminders} /> Email me about candles left in
+        my bag
       </label>
       <p>
         {state.data.confirmed
@@ -108,17 +95,13 @@ interface Campaign {
 export function Campaigns() {
   const [page, setPage] = useState(0),
     [edit, setEdit] = useState<Campaign | null>(null),
-    state = useApi<{ items: Campaign[]; mailEnabled: boolean }>(
-      "/admin/campaigns?page=" + page,
-    ),
+    state = useApi<{ items: Campaign[]; mailEnabled: boolean }>("/admin/campaigns?page=" + page),
     op = useAction();
   const date = edit ? new Date(edit.send_at) : null;
   return (
     <>
       <h2>Promotional campaigns</h2>
-      {state.data && !state.data.mailEnabled && (
-        <p>Marketing email delivery is disabled in this environment.</p>
-      )}
+      {state.data && !state.data.mailEnabled && <p>Marketing email delivery is disabled in this environment.</p>}
       <form
         key={edit?.id || "new"}
         onSubmit={(e) => {
@@ -126,17 +109,13 @@ export function Campaigns() {
           const form = e.currentTarget,
             f = new FormData(form);
           op.run(async () => {
-            await update(
-              "/admin/campaigns" + (edit ? "/" + edit.id : ""),
-              edit ? "PUT" : "POST",
-              {
-                name: f.get("name"),
-                subject: f.get("subject"),
-                body: f.get("body"),
-                sendAt: new Date(String(f.get("sendAt"))).toISOString(),
-                active: f.has("active"),
-              },
-            );
+            await update("/admin/campaigns" + (edit ? "/" + edit.id : ""), edit ? "PUT" : "POST", {
+              name: f.get("name"),
+              subject: f.get("subject"),
+              body: f.get("body"),
+              sendAt: new Date(String(f.get("sendAt"))).toISOString(),
+              active: f.has("active"),
+            });
             form.reset();
             setEdit(null);
           }, "Campaign saved");
@@ -144,30 +123,15 @@ export function Campaigns() {
       >
         <label>
           Campaign name
-          <input
-            name="name"
-            maxLength={120}
-            defaultValue={edit?.name}
-            required
-          />
+          <input name="name" maxLength={120} defaultValue={edit?.name} required />
         </label>
         <label>
           Email subject
-          <input
-            name="subject"
-            maxLength={180}
-            defaultValue={edit?.subject}
-            required
-          />
+          <input name="subject" maxLength={180} defaultValue={edit?.subject} required />
         </label>
         <label>
           Email body
-          <textarea
-            name="body"
-            maxLength={12000}
-            defaultValue={edit?.body}
-            required
-          />
+          <textarea name="body" maxLength={12000} defaultValue={edit?.body} required />
         </label>
         <label>
           Scheduled local time
@@ -176,17 +140,12 @@ export function Campaigns() {
             name="sendAt"
             required
             defaultValue={
-              date
-                ? new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-                    .toISOString()
-                    .slice(0, 16)
-                : undefined
+              date ? new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : undefined
             }
           />
         </label>
         <label>
-          <input type="checkbox" name="active" defaultChecked={edit?.active} />{" "}
-          Enable scheduled delivery
+          <input type="checkbox" name="active" defaultChecked={edit?.active} /> Enable scheduled delivery
         </label>
         <button disabled={op.busy}>Save campaign</button>
         {edit && (
@@ -200,9 +159,7 @@ export function Campaigns() {
         <div key={c.id} className="admin-row">
           <strong>{c.name}</strong>
           {c.sent}/{c.recipients} sent
-          {!c.queued_at && (
-            <button onClick={() => setEdit(c)}>Edit campaign</button>
-          )}
+          {!c.queued_at && <button onClick={() => setEdit(c)}>Edit campaign</button>}
         </div>
       ))}
       {(page > 0 || state.data?.items.length === 50) && (
@@ -210,10 +167,7 @@ export function Campaigns() {
           <button disabled={!page} onClick={() => setPage(page - 1)}>
             Previous
           </button>
-          <button
-            disabled={state.data?.items.length !== 50}
-            onClick={() => setPage(page + 1)}
-          >
+          <button disabled={state.data?.items.length !== 50} onClick={() => setPage(page + 1)}>
             Next
           </button>
         </>

@@ -43,13 +43,7 @@ export function Skeleton() {
     </div>
   );
 }
-export function Empty({
-  title,
-  children,
-}: {
-  title: string;
-  children?: ReactNode;
-}) {
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="empty">
       <h2>{title}</h2>
@@ -70,10 +64,7 @@ export function HeartButton({ id }: { id: Id }) {
       disabled={action.busy}
       onClick={() =>
         action.run(
-          () =>
-            active
-              ? update("/wishlist/" + id, "DELETE")
-              : update("/wishlist", "POST", { productId: id }),
+          () => (active ? update("/wishlist/" + id, "DELETE") : update("/wishlist", "POST", { productId: id })),
           active ? "Removed from wishlist" : "Saved to wishlist",
         )
       }
@@ -108,19 +99,12 @@ export function Card({ p }: { p: Product }) {
       </Link>
       <div className="card-bottom">
         <span>
-          {rupees(p.price)}{" "}
-          {p.comparePrice && p.comparePrice > p.price ? (
-            <del>{rupees(p.comparePrice)}</del>
-          ) : null}
+          {rupees(p.price)} {p.comparePrice && p.comparePrice > p.price ? <del>{rupees(p.comparePrice)}</del> : null}
         </span>
         <button
           className="circle"
           disabled={!variant || action.busy}
-          aria-label={
-            p.customizable
-              ? "Personalize " + p.name
-              : "Add " + p.name + " to bag"
-          }
+          aria-label={p.customizable ? "Personalize " + p.name : "Add " + p.name + " to bag"}
           onClick={() =>
             p.customizable
               ? nav("/products/" + p.slug)
@@ -175,13 +159,7 @@ export function Quantity({
     </div>
   );
 }
-export function Heading({
-  children,
-  over,
-}: {
-  children: ReactNode;
-  over?: string;
-}) {
+export function Heading({ children, over }: { children: ReactNode; over?: string }) {
   return (
     <header className="page-heading">
       {over && <p className="eyebrow">{over}</p>}

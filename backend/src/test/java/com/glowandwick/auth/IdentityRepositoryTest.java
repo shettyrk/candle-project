@@ -1,16 +1,25 @@
 package com.glowandwick.auth;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
-import static org.junit.jupiter.api.Assertions.*;
-@DataJpaTest(properties = {
-    "spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop", "DB_PASSWORD=unit-test"
-})
+
+@DataJpaTest(
+        properties = {
+            "spring.flyway.enabled=false",
+            "spring.jpa.hibernate.ddl-auto=create-drop",
+            "DB_PASSWORD=unit-test"
+        })
 class IdentityRepositoryTest {
-    @Autowired Identities identities;
-    @Autowired TestEntityManager entities;
+    @Autowired
+    Identities identities;
+
+    @Autowired
+    TestEntityManager entities;
+
     @Test
     void registrationPersistsAndLooksUpIdentityByNormalizedEmail() {
         String email = Auth.normalize("  Studio@EXAMPLE.TEST  ");

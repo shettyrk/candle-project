@@ -1,6 +1,6 @@
 # Common developer tasks. Run `make help` for the list.
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs test test-backend test-frontend build smoke clean
+.PHONY: help env up down logs test test-backend test-frontend build smoke format format-check clean
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-15s %s\n", $$1, $$2}'
@@ -35,6 +35,14 @@ build: ## Build the backend runtime and the frontend bundle
 
 smoke: ## HTTP checkout smoke test against a running, disposable, seeded stack
 	python3 deploy/smoke.py
+
+format: ## Format backend (Spotless) and frontend (Prettier) sources
+	mvn -B -q -ntp -f backend/pom.xml spotless:apply
+	cd frontend && npx prettier --write .
+
+format-check: ## Fail if any source is not formatted
+	mvn -B -q -ntp -f backend/pom.xml spotless:check
+	cd frontend && npx prettier --check .
 
 clean: ## Remove build output
 	rm -rf backend/target frontend/dist artifacts

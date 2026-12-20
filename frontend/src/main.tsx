@@ -1,47 +1,18 @@
 import { SubscriptionLink } from "./marketing";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  BrowserRouter,
-  Link,
-  Route,
-  Outlet,
-  Navigate,
-  Routes,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { BrowserRouter, Link, Route, Outlet, Navigate, Routes, useLocation, useNavigate } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
-import {
-  Flame,
-  Search,
-  Heart,
-  UserRound,
-  ShoppingBag,
-  Menu,
-  X,
-  Truck,
-  Leaf,
-  Gift,
-  Sparkles,
-} from "lucide-react";
+import { Flame, Search, Heart, UserRound, ShoppingBag, Menu, X, Truck, Leaf, Gift, Sparkles } from "lucide-react";
 import { api, client, useApi, useStore } from "./api";
 import { Card, Feedback, Skeleton, useAction } from "./ui";
 import type { Cart, Page, Product, Category, Options } from "./types";
 import { Shop, Detail, Wishlist, Bag, Checkout, OrderView } from "./shop";
 import { Account, Access, Info } from "./pages";
 import { AdminLayout } from "./layouts/AdminLayout";
-import {
-  SessionBoundary,
-  GuestRoute,
-  CustomerRoute,
-  AdminRoute,
-  StatusPage,
-} from "./routes/guards";
+import { SessionBoundary, GuestRoute, CustomerRoute, AdminRoute, StatusPage } from "./routes/guards";
 import "./admin.css";
-const Admin = React.lazy(() =>
-  import("./admin").then((m) => ({ default: m.Admin })),
-);
+const Admin = React.lazy(() => import("./admin").then((m) => ({ default: m.Admin })));
 import "./style.css";
 
 function CollectionList() {
@@ -53,7 +24,9 @@ function CollectionList() {
       <div className="product-grid">
         {rows.data?.map((r) => (
           <article key={r.id}>
-            {r.banner && <img src={r.banner} loading="lazy" alt={r.name} style={{width:"100%",objectFit:"cover"}}/>}
+            {r.banner && (
+              <img src={r.banner} loading="lazy" alt={r.name} style={{ width: "100%", objectFit: "cover" }} />
+            )}
             <h2>
               <Link to={"/collections/" + r.slug}>{r.name}</Link>
             </h2>
@@ -70,18 +43,13 @@ function Tracking() {
     <section className="section narrow">
       <h1>Track your order</h1>
       <p>
-        Enter the order number from your confirmation. Use the browser used for
-        guest checkout or sign in to your customer account.
+        Enter the order number from your confirmation. Use the browser used for guest checkout or sign in to your
+        customer account.
       </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          nav(
-            "/orders/" +
-              encodeURIComponent(
-                String(new FormData(e.currentTarget).get("order")).trim(),
-              ),
-          );
+          nav("/orders/" + encodeURIComponent(String(new FormData(e.currentTarget).get("order")).trim()));
         }}
       >
         <label>
@@ -94,10 +62,14 @@ function Tracking() {
   );
 }
 function Brand() {
-  const config = useApi<{ storeName: string; logoUrl?:string }>("/studio");
+  const config = useApi<{ storeName: string; logoUrl?: string }>("/studio");
   return (
     <Link to="/" className="brand">
-      {config.data?.logoUrl ? <img alt="" width={32} height={32} src={config.data.logoUrl}/> : <Flame strokeWidth={1.3} />}
+      {config.data?.logoUrl ? (
+        <img alt="" width={32} height={32} src={config.data.logoUrl} />
+      ) : (
+        <Flame strokeWidth={1.3} />
+      )}
       <span>
         {config.data?.storeName && config.data.storeName !== "Glow & Wick" ? (
           config.data.storeName
@@ -115,7 +87,7 @@ export function CustomerLayout() {
     [search, setSearch] = useState(false),
     nav = useNavigate(),
     loc = useLocation(),
-    studio = useApi<{announcement:string}>("/studio"),
+    studio = useApi<{ announcement: string }>("/studio"),
     bag = useApi<Cart>("/cart"),
     notice = useStore((s) => s.message),
     notify = useStore((s) => s.notify),
@@ -124,8 +96,7 @@ export function CustomerLayout() {
     setMenu(false);
     setSearch(false);
     window.scrollTo(0, 0);
-    if (!loc.pathname.startsWith("/products/"))
-      document.title = "Glow & Wick | Handcrafted Candles";
+    if (!loc.pathname.startsWith("/products/")) document.title = "Glow & Wick | Handcrafted Candles";
   }, [loc.pathname, loc.search]);
   useEffect(() => {
     if (notice) {
@@ -140,18 +111,14 @@ export function CustomerLayout() {
       </a>
       <div className="offer">
         <Sparkles size={13} />{" "}
-        {studio.data?.announcement || (options.data
-          ? "Complimentary shipping on orders over ₹" +
-            options.data.freeShippingThreshold.toLocaleString("en-IN")
-          : "Small-batch candles, hand-poured in India")}{" "}
+        {studio.data?.announcement ||
+          (options.data
+            ? "Complimentary shipping on orders over ₹" + options.data.freeShippingThreshold.toLocaleString("en-IN")
+            : "Small-batch candles, hand-poured in India")}{" "}
         <Sparkles size={13} />
       </div>
       <header className="nav">
-        <button
-          className="mobile icon"
-          aria-label="Toggle menu"
-          onClick={() => setMenu(!menu)}
-        >
+        <button className="mobile icon" aria-label="Toggle menu" onClick={() => setMenu(!menu)}>
           {menu ? <X /> : <Menu />}
         </button>
         <Brand />
@@ -162,11 +129,7 @@ export function CustomerLayout() {
           <Link to="/about">Our story</Link>
         </nav>
         <div className="tools">
-          <button
-            className="icon"
-            aria-label="Search candles"
-            onClick={() => setSearch(!search)}
-          >
+          <button className="icon" aria-label="Search candles" onClick={() => setSearch(!search)}>
             <Search />
           </button>
           <Link aria-label="Account" to="/account">
@@ -186,12 +149,7 @@ export function CustomerLayout() {
           className="searchbar"
           onSubmit={(e) => {
             e.preventDefault();
-            nav(
-              "/shop?q=" +
-                encodeURIComponent(
-                  String(new FormData(e.currentTarget).get("q")),
-                ),
-            );
+            nav("/shop?q=" + encodeURIComponent(String(new FormData(e.currentTarget).get("q"))));
             setSearch(false);
           }}
         >
@@ -231,15 +189,11 @@ export function Products({ path }: { path: string }) {
 }
 function Home() {
   const studio = useApi<Record<string, string>>("/studio"),
-    testimonials =
-      useApi<{ name: string; comment: string; product: string }[]>(
-        "/testimonials",
-      ),
+    testimonials = useApi<{ name: string; comment: string; product: string }[]>("/testimonials"),
     categories = useApi<Category[]>("/categories"),
     { hash } = useLocation();
   useEffect(() => {
-    if (hash === "#collections")
-      document.getElementById("collections")?.scrollIntoView();
+    if (hash === "#collections") document.getElementById("collections")?.scrollIntoView();
   }, [hash]);
   const images: Record<string, string> = {
     signature: "amber",
@@ -257,9 +211,7 @@ function Home() {
           studio.data?.heroImage
             ? {
                 backgroundImage:
-                  "linear-gradient(90deg,#27150966,transparent 75%),url(" +
-                  JSON.stringify(studio.data.heroImage) +
-                  ")",
+                  "linear-gradient(90deg,#27150966,transparent 75%),url(" + JSON.stringify(studio.data.heroImage) + ")",
               }
             : undefined
         }
@@ -321,11 +273,7 @@ function Home() {
         <div className="collections">
           {categories.data?.map((c) => (
             <Link to={"/shop?category=" + c.slug} key={c.id}>
-              <img
-                loading="lazy"
-                src={"/images/" + (images[c.slug] || "amber") + ".webp"}
-                alt=""
-              />
+              <img loading="lazy" src={"/images/" + (images[c.slug] || "amber") + ".webp"} alt="" />
               <h3>{c.name}</h3>
             </Link>
           ))}
@@ -341,18 +289,11 @@ function Home() {
         <Products path="/products?sort=newest&limit=4" />
       </section>
       <section className="editorial">
-        <img
-          loading="lazy"
-          src="/images/gift.webp"
-          alt="Ribbon-wrapped candle gift collection"
-        />
+        <img loading="lazy" src="/images/gift.webp" alt="Ribbon-wrapped candle gift collection" />
         <div>
           <p className="eyebrow">THE GIFT EDIT</p>
           <h2>Give a little glow.</h2>
-          <p>
-            Discover scented sets for celebrations, weddings and the people who
-            make a house feel like home.
-          </p>
+          <p>Discover scented sets for celebrations, weddings and the people who make a house feel like home.</p>
           <Link className="button" to="/shop?category=gifts">
             Shop gift sets
           </Link>{" "}
@@ -383,12 +324,7 @@ function Home() {
         </div>
         <div className="gallery">
           {["studio", "lavender", "sculpture", "fig"].map((n) => (
-            <img
-              key={n}
-              loading="lazy"
-              alt={"Candle studio · " + n}
-              src={"/images/" + n + ".webp"}
-            />
+            <img key={n} loading="lazy" alt={"Candle studio · " + n} src={"/images/" + n + ".webp"} />
           ))}
         </div>
       </section>
@@ -396,7 +332,8 @@ function Home() {
   );
 }
 function Footer() {
-  const a = useAction(), studio=useApi<Record<string,string>>("/studio");
+  const a = useAction(),
+    studio = useApi<Record<string, string>>("/studio");
   return (
     <footer>
       <div className="footer-main">
@@ -445,13 +382,7 @@ function Footer() {
           <h3>Letters from the studio</h3>
           <p>Seasonal scents and first access to new collections.</p>
           <div className="inline">
-            <input
-              type="email"
-              name="email"
-              required
-              aria-label="Newsletter email"
-              placeholder="Email address"
-            />
+            <input type="email" name="email" required aria-label="Newsletter email" placeholder="Email address" />
             <button disabled={a.busy}>Subscribe</button>
           </div>
         </form>
@@ -473,10 +404,7 @@ createRoot(document.getElementById("root")!).render(
           <React.Suspense fallback={<p role="status">Loading workspace…</p>}>
             <Routes>
               <Route element={<GuestRoute admin />}>
-                <Route
-                  path="/admin/login"
-                  element={<Access mode="login" admin />}
-                />
+                <Route path="/admin/login" element={<Access mode="login" admin />} />
               </Route>
               <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminLayout />}>
@@ -500,20 +428,8 @@ createRoot(document.getElementById("root")!).render(
                 <Route element={<CustomerRoute />}>
                   <Route path="account" element={<Account />} />
                   <Route path="account/orders/:id" element={<OrderView />} />
-                  {[
-                    "preferences",
-                    "profile",
-                    "addresses",
-                    "orders",
-                    "security",
-                    "reviews",
-                    "returns",
-                  ].map((p) => (
-                    <Route
-                      key={p}
-                      path={"account/" + p}
-                      element={<Account key={p} />}
-                    />
+                  {["preferences", "profile", "addresses", "orders", "security", "reviews", "returns"].map((p) => (
+                    <Route key={p} path={"account/" + p} element={<Account key={p} />} />
                   ))}
                 </Route>
                 <Route element={<GuestRoute />}>
@@ -525,14 +441,8 @@ createRoot(document.getElementById("root")!).render(
                   <Route key={p} path={p} element={<Access mode={p} />} />
                 ))}
                 <Route path="forbidden" element={<StatusPage status={403} />} />
-                <Route
-                  path="unauthorized"
-                  element={<StatusPage status={401} />}
-                />
-                <Route
-                  path="newsletter/:action"
-                  element={<SubscriptionLink />}
-                />
+                <Route path="unauthorized" element={<StatusPage status={401} />} />
+                <Route path="newsletter/:action" element={<SubscriptionLink />} />
                 <Route path=":page" element={<Info />} />
                 <Route path="*" element={<StatusPage status={404} />} />
               </Route>

@@ -1,10 +1,12 @@
 package com.glowandwick.config;
 
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import org.junit.jupiter.api.Test;
+
 class TrafficTest {
-    @Test void sessionRefreshHasAHigherBudgetThanCredentialEndpoints() {
+    @Test
+    void sessionRefreshHasAHigherBudgetThanCredentialEndpoints() {
         assertEquals(300, Traffic.limit("/api/v1/auth/refresh"));
         assertEquals(25, Traffic.limit("/api/v1/auth/login"));
         assertEquals(25, Traffic.limit("/api/v1/auth/register"));

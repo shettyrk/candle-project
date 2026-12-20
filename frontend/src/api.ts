@@ -61,32 +61,19 @@ export async function api<T>(
     method,
     credentials: "same-origin",
     headers,
-    body:
-      body === undefined
-        ? undefined
-        : form
-          ? (body as FormData)
-          : JSON.stringify(body),
+    body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
   });
   if (
     res.status === 401 &&
     auth &&
     retry &&
-    ![
-      "/auth/login",
-      "/auth/register",
-      "/auth/refresh",
-      "/auth/logout",
-    ].includes(path)
+    !["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"].includes(path)
   ) {
     const current = useStore.getState().auth;
-    if (current?.email !== auth.email)
-      throw new Error("Your session changed. Please try again.");
-    if (current.accessToken !== auth.accessToken)
-      return api(path, method, body, extra, false);
+    if (current?.email !== auth.email) throw new Error("Your session changed. Please try again.");
+    if (current.accessToken !== auth.accessToken) return api(path, method, body, extra, false);
     await renew();
-    if (useStore.getState().auth?.email !== auth.email)
-      throw new Error("Your session changed. Please try again.");
+    if (useStore.getState().auth?.email !== auth.email) throw new Error("Your session changed. Please try again.");
     return api(path, method, body, extra, false);
   }
   const bodyText = await res.text();
@@ -99,10 +86,7 @@ export async function api<T>(
   if (!res.ok)
     throw new ApiError(
       res.status,
-      value?.detail ||
-        value?.message ||
-        value?.error ||
-        "Request failed (" + res.status + ")",
+      value?.detail || value?.message || value?.error || "Request failed (" + res.status + ")",
     );
   return value as T;
 }
@@ -156,17 +140,10 @@ async function refreshBrowser(legacy?: string) {
   const revision = epoch;
   const execute = async () => {
     if (revision !== epoch) return;
-    const user = await api<Auth>(
-      "/auth/refresh",
-      "POST",
-      legacy ? { refreshToken: legacy } : undefined,
-      {},
-      false,
-    );
+    const user = await api<Auth>("/auth/refresh", "POST", legacy ? { refreshToken: legacy } : undefined, {}, false);
     if (revision === epoch) useStore.getState().setAuth(user);
   };
-  if (typeof navigator !== "undefined" && navigator.locks)
-    await navigator.locks.request("gw-rotate", execute);
+  if (typeof navigator !== "undefined" && navigator.locks) await navigator.locks.request("gw-rotate", execute);
   else await execute();
 }
 function renew(legacy?: string) {
@@ -202,8 +179,7 @@ export function initializeSession() {
       const state = useStore.getState();
       if (!state.auth) return;
       const identity = await api<Partial<Auth>>("/auth/me");
-      if (useStore.getState().auth)
-        state.setAuth({ ...useStore.getState().auth!, ...identity });
+      if (useStore.getState().auth) state.setAuth({ ...useStore.getState().auth!, ...identity });
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 401)) {
         starting = undefined;
@@ -222,9 +198,7 @@ export async function logoutSession() {
 
 export async function downloadDocument(path: string, filename: string) {
   const text = await api<string>(path);
-  const url = URL.createObjectURL(
-    new Blob([text], { type: "text/plain;charset=utf-8" }),
-  );
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;

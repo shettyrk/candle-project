@@ -1,37 +1,13 @@
 import { Preferences } from "./marketing";
 import { StatusPage } from "./routes/guards";
 import { useState } from "react";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useLocation,
-  NavLink,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation, NavLink, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import {
-  ApiError,
-  logoutSession,
-  api,
-  client,
-  rupees,
-  update,
-  useApi,
-  useStore,
-  statusLabel,
-  shortId,
-} from "./api";
+import { ApiError, logoutSession, api, client, rupees, update, useApi, useStore, statusLabel, shortId } from "./api";
 import { AddressFields, readAddress } from "./shop";
 import { Heading, Feedback, useAction } from "./ui";
 import type { Address, Auth, Order, Page } from "./types";
-export function Access({
-  mode,
-  admin = false,
-}: {
-  mode: string;
-  admin?: boolean;
-}) {
+export function Access({ mode, admin = false }: { mode: string; admin?: boolean }) {
   const { register, handleSubmit } = useForm<Record<string, string>>(),
     a = useAction(),
     nav = useNavigate(),
@@ -71,23 +47,13 @@ export function Access({
               const user = await api<Auth>("/auth/" + mode, "POST", v);
               if (admin && !user.roles.includes("ADMIN")) {
                 await logoutSession();
-                throw new Error(
-                  "This account does not have administrative access.",
-                );
+                throw new Error("This account does not have administrative access.");
               }
               if (!user.roles.includes("ADMIN")) {
                 try {
-                  await api(
-                    "/cart/merge",
-                    "POST",
-                    undefined,
-                    { Authorization: "Bearer " + user.accessToken },
-                    false,
-                  );
+                  await api("/cart/merge", "POST", undefined, { Authorization: "Bearer " + user.accessToken }, false);
                 } catch {
-                  useStore
-                    .getState()
-                    .notify("Signed in. Your guest bag could not be merged.");
+                  useStore.getState().notify("Signed in. Your guest bag could not be merged.");
                 }
               }
               client.clear();
@@ -115,12 +81,7 @@ export function Access({
         {!reset && (
           <label>
             Email
-            <input
-              required
-              type="email"
-              autoComplete="email"
-              {...register("email")}
-            />
+            <input required type="email" autoComplete="email" {...register("email")} />
           </label>
         )}
         {!forgot && (
@@ -131,22 +92,14 @@ export function Access({
               type="password"
               minLength={signup || reset ? 10 : 1}
               maxLength={72}
-              autoComplete={
-                signup || reset ? "new-password" : "current-password"
-              }
+              autoComplete={signup || reset ? "new-password" : "current-password"}
               {...register("password")}
             />
           </label>
         )}
         <Feedback error={a.error} />
         <button disabled={a.busy}>
-          {forgot
-            ? "Email reset link"
-            : reset
-              ? "Set new password"
-              : signup
-                ? "Register"
-                : "Sign in"}
+          {forgot ? "Email reset link" : reset ? "Set new password" : signup ? "Register" : "Sign in"}
         </button>
       </form>
       {!admin && (
@@ -168,10 +121,7 @@ export function Account() {
     setAuth = useStore((s) => s.setAuth),
     nav = useNavigate(),
     [page, setPage] = useState(0),
-    orders = useApi<Page<Order>>(
-      "/orders?page=" + page,
-      !!auth && tab === "orders",
-    ),
+    orders = useApi<Page<Order>>("/orders?page=" + page, !!auth && tab === "orders"),
     reviews = useApi<
       {
         id: number;
@@ -181,10 +131,7 @@ export function Account() {
         comment: string;
       }[]
     >("/account/reviews", !!auth && tab === "reviews"),
-    addresses = useApi<Address[]>(
-      "/account/addresses",
-      !!auth && tab === "addresses",
-    ),
+    addresses = useApi<Address[]>("/account/addresses", !!auth && tab === "addresses"),
     returns = useApi<{ order_id: string; status: string; reason: string }[]>(
       "/account/returns?page=" + page,
       !!auth && tab === "returns",
@@ -211,30 +158,13 @@ export function Account() {
         </button>
       </div>
       <nav aria-label="My account" className="account-nav">
-        {[
-          "orders",
-          "preferences",
-          "profile",
-          "addresses",
-          "security",
-          "reviews",
-          "returns",
-        ].map((v) => (
+        {["orders", "preferences", "profile", "addresses", "security", "reviews", "returns"].map((v) => (
           <NavLink key={v} to={"/account/" + v}>
             {v}
           </NavLink>
         ))}
       </nav>
-      <Feedback
-        error={
-          orders.error ||
-          addresses.error ||
-          profile.error ||
-          reviews.error ||
-          returns.error ||
-          a.error
-        }
-      />
+      <Feedback error={orders.error || addresses.error || profile.error || reviews.error || returns.error || a.error} />
       <div className="account-detail">
         {tab === "orders" && (
           <>
@@ -243,7 +173,8 @@ export function Account() {
             {orders.data?.items.map((o) => (
               <p key={o.id}>
                 <Link className="under" to={"/account/orders/" + o.id}>
-                  {shortId(o.id)} · {new Date(o.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })} · {statusLabel(o.status)} · {rupees(o.total)}
+                  {shortId(o.id)} · {new Date(o.createdAt).toLocaleDateString("en-IN", { dateStyle: "medium" })} ·{" "}
+                  {statusLabel(o.status)} · {rupees(o.total)}
                 </Link>
               </p>
             ))}
@@ -252,10 +183,7 @@ export function Account() {
                 <button disabled={!page} onClick={() => setPage(page - 1)}>
                   Previous orders
                 </button>
-                <button
-                  disabled={(page + 1) * 20 >= (orders.data?.total || 0)}
-                  onClick={() => setPage(page + 1)}
-                >
+                <button disabled={(page + 1) * 20 >= (orders.data?.total || 0)} onClick={() => setPage(page + 1)}>
                   More orders
                 </button>
               </div>
@@ -274,12 +202,7 @@ export function Account() {
                   <p>{r.comment}</p>
                   <button
                     className="textbtn"
-                    onClick={() =>
-                      a.run(
-                        () => update("/account/reviews/" + r.id, "DELETE"),
-                        "Review removed",
-                      )
-                    }
+                    onClick={() => a.run(() => update("/account/reviews/" + r.id, "DELETE"), "Review removed")}
                   >
                     Remove review
                   </button>
@@ -298,9 +221,7 @@ export function Account() {
                 {ad.name}, {ad.line1}, {ad.city} {ad.pin}{" "}
                 <button
                   className="textbtn"
-                  onClick={() =>
-                    a.run(() => update("/account/addresses/" + ad.id, "DELETE"))
-                  }
+                  onClick={() => a.run(() => update("/account/addresses/" + ad.id, "DELETE"))}
                 >
                   Remove
                 </button>
@@ -312,10 +233,7 @@ export function Account() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   const f = new FormData(e.currentTarget);
-                  a.run(
-                    () => update("/account/addresses", "POST", readAddress(f)),
-                    "Address saved",
-                  );
+                  a.run(() => update("/account/addresses", "POST", readAddress(f)), "Address saved");
                 }}
               >
                 <AddressFields />
@@ -331,9 +249,7 @@ export function Account() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const name = new FormData(e.currentTarget).get(
-                  "name",
-                ) as string;
+                const name = new FormData(e.currentTarget).get("name") as string;
                 a.run(async () => {
                   await update("/account", "PUT", { name });
                   setAuth({ ...auth, name });
@@ -367,12 +283,7 @@ export function Account() {
               {["currentPassword", "newPassword"].map((k, i) => (
                 <label key={k}>
                   {i ? "New password" : "Current password"}
-                  <input
-                    type="password"
-                    name={k}
-                    minLength={i ? 10 : 1}
-                    required
-                  />
+                  <input type="password" name={k} minLength={i ? 10 : 1} required />
                 </label>
               ))}
               <button>Change password</button>
@@ -382,25 +293,16 @@ export function Account() {
         {tab === "returns" && (
           <>
             <h2>Returns and refunds</h2>
-            {returns.data?.length === 0 && (
-              <p>
-                No requests yet. You can request a refund from a delivered
-                order.
-              </p>
-            )}
+            {returns.data?.length === 0 && <p>No requests yet. You can request a refund from a delivered order.</p>}
             {returns.data?.map((r) => (
               <p key={r.order_id}>
-                <Link to={"/account/orders/" + r.order_id}>{r.order_id}</Link> ·{" "}
-                {statusLabel(r.status)} · {r.reason}
+                <Link to={"/account/orders/" + r.order_id}>{r.order_id}</Link> · {statusLabel(r.status)} · {r.reason}
               </p>
             ))}
             <button disabled={!page} onClick={() => setPage(page - 1)}>
               Previous
             </button>
-            <button
-              disabled={returns.data?.length !== 20}
-              onClick={() => setPage(page + 1)}
-            >
+            <button disabled={returns.data?.length !== 20} onClick={() => setPage(page + 1)}>
               Next
             </button>
           </>
@@ -419,24 +321,26 @@ export function Info() {
     "terms-and-conditions": "terms",
   };
   const slug = aliases[page] || page;
-  const studio = useApi<Record<string,string>>("/studio", page==="contact");
-  const content = useApi<{ title: string; body: string }>(
-    "/content/" + encodeURIComponent(slug),
-    page !== "contact",
-  );
+  const studio = useApi<Record<string, string>>("/studio", page === "contact");
+  const content = useApi<{ title: string; body: string }>("/content/" + encodeURIComponent(slug), page !== "contact");
   if (page === "contact")
     return (
       <section className="section narrow">
         <Heading>Contact the studio</Heading>
         <address>
-          {studio.data?.contactEmail && <p><a href={"mailto:"+studio.data.contactEmail}>{studio.data.contactEmail}</a></p>}
-          {studio.data?.contactPhone && <p><a href={"tel:"+studio.data.contactPhone}>{studio.data.contactPhone}</a></p>}
+          {studio.data?.contactEmail && (
+            <p>
+              <a href={"mailto:" + studio.data.contactEmail}>{studio.data.contactEmail}</a>
+            </p>
+          )}
+          {studio.data?.contactPhone && (
+            <p>
+              <a href={"tel:" + studio.data.contactPhone}>{studio.data.contactPhone}</a>
+            </p>
+          )}
           {studio.data?.businessAddress}
         </address>
-        <p>
-          For order support, personalized candles, wedding favours and corporate
-          gifts.
-        </p>
+        <p>For order support, personalized candles, wedding favours and corporate gifts.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -481,8 +385,7 @@ export function Info() {
         Loading page…
       </section>
     );
-  if (content.error instanceof ApiError && content.error.status === 404)
-    return <StatusPage status={404} />;
+  if (content.error instanceof ApiError && content.error.status === 404) return <StatusPage status={404} />;
   if (content.error)
     return (
       <section className="section">
