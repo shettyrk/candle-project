@@ -2,7 +2,7 @@ import { flushSync } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Trash2, ShoppingBag } from "lucide-react";
-import { downloadDocument, api, client, rupees, update, useApi, useStore, statusLabel } from "./api";
+import { downloadDocument, api, client, rupees, update, useApi, useStore, statusLabel, uuid } from "./api";
 import { Card, Empty, Feedback, Heading, HeartButton, Quantity, Skeleton, useAction } from "./ui";
 import type { Address, Cart, Category, Options, Order, Page, Product, Review, Totals } from "./types";
 import { addressSchema } from "./validation";
@@ -601,7 +601,7 @@ export function Checkout() {
               const signature = JSON.stringify(body);
               let key = sessionStorage.getItem("checkout-key");
               if (!key || signature !== sessionStorage.getItem("checkout-input")) {
-                key = crypto.randomUUID();
+                key = uuid();
                 sessionStorage.setItem("checkout-key", key);
                 sessionStorage.setItem("checkout-input", signature);
               }

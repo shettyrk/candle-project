@@ -1,7 +1,7 @@
 import { Campaigns } from "./marketing";
 import { useState } from "react";
 import { Link, Routes, Route, useLocation, useNavigate, useParams } from "react-router-dom";
-import { client, downloadDocument, api, rupees, update, useApi, useStore, statusLabel, shortId } from "./api";
+import { client, downloadDocument, api, rupees, update, useApi, useStore, statusLabel, shortId, uuid } from "./api";
 import { Feedback, Heading, useAction } from "./ui";
 import { StatusPage } from "./routes/guards";
 import type { Category, Id, Order, Page, Product, Options, Variant } from "./types";
@@ -1916,7 +1916,7 @@ function Editorial() {
 
 function PartialRefundForm({ id }: { id: string }) {
   const a = useAction(),
-    [key, setKey] = useState(() => crypto.randomUUID());
+    [key, setKey] = useState(() => uuid());
   return (
     <details>
       <summary>Partial refund</summary>
@@ -1934,7 +1934,7 @@ function PartialRefundForm({ id }: { id: string }) {
             );
             await client.invalidateQueries();
             form.reset();
-            setKey(crypto.randomUUID());
+            setKey(uuid());
           }, "Refund request recorded");
         }}
       >
