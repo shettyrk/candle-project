@@ -21,10 +21,22 @@ export const useStore = create<{
   },
   notify: (message) => set({ message }),
 }));
+/**
+ * Random v4 UUID. crypto.randomUUID only exists on HTTPS pages and localhost,
+ * so fall back to crypto.getRandomValues, which works on plain HTTP too.
+ */
+export function uuid(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 function guest() {
   let token = localStorage.getItem(guestKey);
   if (!token) {
-    token = crypto.randomUUID();
+    token = uuid();
     localStorage.setItem(guestKey, token);
   }
   return token;
