@@ -1513,7 +1513,16 @@ function Team() {
   return (
     <>
       <Feedback error={admins.error || action.error} />
-      <Table rows={admins.data || []} />
+      {admins.data?.map((admin) => (
+        <div className="admin-row" key={String(admin.id)}>
+          <span>
+            <b>{admin.name}</b>
+            <br />
+            <small>{admin.email}</small>
+          </span>
+          <small>{admin.active ? "Added " + cell(admin.createdAt, "createdAt") : "Inactive"}</small>
+        </div>
+      ))}
       <h2>Add an administrator</h2>
       <form
         onSubmit={(e) => {

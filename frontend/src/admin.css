@@ -163,4 +163,21 @@
     min-width: 0;
     width: 100%;
   }
+  /* Dashboard: three compact tiles per row instead of a long single stack. */
+  .admin-page .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .admin-page .metrics > div {
+    padding: 0.6rem;
+  }
+  .admin-page .metrics span {
+    font-size: 0.72rem;
+    line-height: 1.25;
+    display: block;
+  }
+  .admin-page .metrics h2 {
+    font-size: 1.25rem;
+    margin: 0.35rem 0 0;
+  }
 }

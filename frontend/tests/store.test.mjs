@@ -23,7 +23,7 @@ before(async () => {
   const built = await build({
     stdin: {
       contents:
-        "export { Quantity } from './src/ui';export {Summary,readAddress} from './src/shop';export {addressSchema} from './src/validation';export {api,useStore,initializeSession} from './src/api';export {AdminRoute,CustomerRoute,GuestRoute,RoleBasedRedirect} from './src/routes/guards'",
+        "export { Quantity } from './src/ui';export {Summary,FreeShippingNudge,readAddress} from './src/shop';export {addressSchema} from './src/validation';export {api,useStore,initializeSession} from './src/api';export {AdminRoute,CustomerRoute,GuestRoute,RoleBasedRedirect} from './src/routes/guards'",
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -82,6 +82,26 @@ test("checkout summary displays totals returned by server", () => {
   );
   assert.match(html, /₹1,189/);
   assert.match(html, /−₹100/);
+});
+test("checkout summary hides empty discount and tax and shows free shipping", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(application.Summary, {
+      q: { subtotal: 1600, discount: 0, shipping: 0, tax: 0, total: 1600 },
+    }),
+  );
+  assert.doesNotMatch(html, /discount/i);
+  assert.doesNotMatch(html, /tax/i);
+  assert.match(html, /Free/);
+  assert.match(html, /₹1,600/);
+});
+test("free delivery progress uses subtotal minus discount like the server", () => {
+  const nudge = (q, threshold) =>
+    renderToStaticMarkup(React.createElement(application.FreeShippingNudge, { q, threshold }));
+  assert.match(nudge({ subtotal: 1190, discount: 0 }, 1499), /Add <b>₹309<\/b> more/);
+  assert.match(nudge({ subtotal: 1600, discount: 200 }, 1499), /Add <b>₹99<\/b> more/);
+  assert.match(nudge({ subtotal: 1600, discount: 0 }, 1499), /qualifies for free standard delivery/);
+  assert.equal(nudge({ subtotal: 1190 }, 0), "");
+  assert.equal(nudge({}, 1499), "");
 });
 test("cart writes carry the same guest capability across requests", async () => {
   const requests = [];
