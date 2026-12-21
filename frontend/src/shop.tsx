@@ -266,7 +266,7 @@ function ProductDetail({ p }: { p: Product }) {
             <Quantity value={qty} max={v.stock} onChange={setQty} />
             <HeartButton id={p.id} />
           </div>
-          <div className="inline">
+          <div className="inline buy-actions">
             <button disabled={!v.stock || a.busy || (p.customizable && !inscription.trim())} onClick={() => buy(false)}>
               Add to bag
             </button>
@@ -306,6 +306,9 @@ function ProductDetail({ p }: { p: Product }) {
               aria-label="Delivery PIN code"
               placeholder="Delivery PIN"
               pattern="[1-9][0-9]{5}"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              maxLength={6}
               value={pin}
               onChange={(e) => setPin(e.target.value)}
               required
@@ -400,27 +403,60 @@ export function Summary({ q }: { q: Partial<Totals> }) {
           <dd>{rupees(q.giftWrapFee)}</dd>
         </div>
       )}
-      {(["subtotal", "discount", "shipping", "tax", "total"] as const).map((k) => (
-        <div key={k}>
-          <dt>{k}</dt>
-          <dd>
-            {k === "discount" ? "−" : ""}
-            {rupees(q[k])}
-          </dd>
-        </div>
-      ))}
+      {(["subtotal", "discount", "shipping", "tax", "total"] as const)
+        .filter((k) => !((k === "discount" || k === "tax") && !Number(q[k])))
+        .map((k) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>
+              {k === "discount" ? "−" : ""}
+              {k === "shipping" && q.shipping !== undefined && !Number(q.shipping) && !!q.subtotal
+                ? "Free"
+                : rupees(q[k])}
+            </dd>
+          </div>
+        ))}
     </dl>
+  );
+}
+/** Progress towards free standard delivery, using the same rule as the server (subtotal minus discount). */
+export function FreeShippingNudge({ q, threshold }: { q: Partial<Totals>; threshold?: number }) {
+  const limit = Number(threshold),
+    net = Number(q.subtotal || 0) - Number(q.discount || 0);
+  if (!limit || !q.subtotal) return null;
+  const remaining = limit - net;
+  return (
+    <div className="free-shipping" role="status">
+      <p>
+        {remaining > 0 ? (
+          <>
+            Add <b>{rupees(remaining)}</b> more for free standard delivery
+          </>
+        ) : (
+          "Your order qualifies for free standard delivery"
+        )}
+      </p>
+      <div className="free-shipping-bar" aria-hidden="true">
+        <span style={{ width: Math.min(100, (net / limit) * 100) + "%" }} />
+      </div>
+    </div>
   );
 }
 export function Bag() {
   const [code, setCode] = useState(sessionStorage.getItem("coupon") || ""),
     [applied, setApplied] = useState(code),
     q = useApi<Cart>("/cart?couponCode=" + encodeURIComponent(applied)),
+    opts = useApi<Options>("/checkout/options"),
     a = useAction();
+  const removeCoupon = () => {
+    setApplied("");
+    setCode("");
+    sessionStorage.removeItem("coupon");
+  };
   return (
     <section className="section">
       <Heading>Your shopping bag</Heading>
-      <Feedback error={q.error} />
+      <Feedback error={q.error || a.error} />
       {q.isLoading ? (
         <Skeleton />
       ) : q.data?.items.length ? (
@@ -461,8 +497,42 @@ export function Bag() {
           </div>
           <aside>
             <h2>Order summary</h2>
+            <FreeShippingNudge q={q.data} threshold={opts.data?.freeShippingThreshold} />
+            <form
+              className="inline coupon"
+              onSubmit={(e) => {
+                e.preventDefault();
+                a.run(
+                  async () => {
+                    await api("/checkout/validate-coupon", "POST", {
+                      couponCode: code,
+                    });
+                    setApplied(code);
+                    sessionStorage.setItem("coupon", code);
+                  },
+                  code ? "Coupon applied" : "Coupon removed",
+                );
+              }}
+            >
+              <input
+                aria-label="Coupon code"
+                placeholder="Coupon code"
+                autoCapitalize="characters"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+              <button>Apply</button>
+            </form>
+            {applied && (
+              <p className="applied-coupon">
+                Coupon <b>{applied}</b> applied.{" "}
+                <button type="button" className="textbtn" onClick={removeCoupon}>
+                  Remove
+                </button>
+              </p>
+            )}
             <Summary q={q.data} />
-            <Link className="button" to="/checkout">
+            <Link className="button wide-button" to="/checkout">
               Continue to checkout
             </Link>
           </aside>
@@ -479,53 +549,51 @@ export function Bag() {
           </Empty>
         )
       )}
-      <form
-        className="inline"
-        onSubmit={(e) => {
-          e.preventDefault();
-          a.run(
-            async () => {
-              await api("/checkout/validate-coupon", "POST", {
-                couponCode: code,
-              });
-              setApplied(code);
-              sessionStorage.setItem("coupon", code);
-            },
-            code ? "Coupon applied" : "Coupon removed",
-          );
-        }}
-      >
-        <input
-          aria-label="Coupon code"
-          placeholder="Coupon code"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
-        <button>Apply</button>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            setApplied("");
-            setCode("");
-            sessionStorage.removeItem("coupon");
-          }}
-        >
-          Clear
-        </button>
-      </form>
     </section>
   );
 }
+type AddressInput = {
+  label: string;
+  autoComplete: string;
+  type?: string;
+  inputMode?: "tel" | "numeric";
+  maxLength?: number;
+  wide?: boolean;
+};
+/** Label, browser autofill token and phone-keyboard hint for each address field. */
+const addressInputs: Record<
+  keyof Address & ("name" | "phone" | "line1" | "line2" | "city" | "state" | "pin"),
+  AddressInput
+> = {
+  name: { label: "Full name", autoComplete: "name" },
+  phone: { label: "Phone", autoComplete: "tel", type: "tel", inputMode: "tel" },
+  line1: { label: "Address line 1", autoComplete: "address-line1", wide: true },
+  line2: { label: "Address line 2", autoComplete: "address-line2", wide: true },
+  city: { label: "City", autoComplete: "address-level2" },
+  state: { label: "State", autoComplete: "address-level1" },
+  pin: { label: "PIN code", autoComplete: "postal-code", inputMode: "numeric", maxLength: 6 },
+};
 export function AddressFields({ prefix = "", defaults }: { prefix?: string; defaults?: Address }) {
+  const section = prefix ? "billing " : "shipping ";
   return (
-    <div className="fields">
-      {(["name", "phone", "line1", "line2", "city", "state", "pin"] as const).map((k, i) => (
-        <label key={k}>
-          {["Full name", "Phone", "Address line 1", "Address line 2", "City", "State", "PIN code"][i]}
-          <input required={k !== "line2"} name={prefix + k} defaultValue={defaults?.[k]} maxLength={200} />
-        </label>
-      ))}
+    <div className="fields address-fields">
+      {(Object.keys(addressInputs) as (keyof typeof addressInputs)[]).map((k) => {
+        const field = addressInputs[k];
+        return (
+          <label key={k} className={field.wide ? "wide" : undefined}>
+            {field.label}
+            <input
+              required={k !== "line2"}
+              name={prefix + k}
+              defaultValue={defaults?.[k]}
+              maxLength={field.maxLength ?? 200}
+              type={field.type}
+              inputMode={field.inputMode}
+              autoComplete={section + field.autoComplete}
+            />
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -618,7 +686,7 @@ export function Checkout() {
           <h2>Shipping details</h2>
           <label>
             Email
-            <input type="email" name="email" required defaultValue={auth?.email} />
+            <input type="email" name="email" autoComplete="email" required defaultValue={auth?.email} />
           </label>
           {!!addresses.data?.length && (
             <label>
@@ -662,11 +730,14 @@ export function Checkout() {
             </select>
           </label>
           <Feedback error={a.error} />
-          <button disabled={a.busy || !q.data?.items.length || !(opts.data?.onlineEnabled || opts.data?.codEnabled)}>
-            Place order
+          <button
+            className="wide-button"
+            disabled={a.busy || !q.data?.items.length || !(opts.data?.onlineEnabled || opts.data?.codEnabled)}
+          >
+            {a.busy ? "Placing order…" : q.data?.total ? "Place order · " + rupees(q.data.total) : "Place order"}
           </button>
         </form>
-        <aside>
+        <aside className="checkout-summary">
           <h2>Your order</h2>
           <Feedback error={q.error || opts.error} />
           {q.data?.items.map((l) => (
@@ -675,8 +746,18 @@ export function Checkout() {
             </p>
           ))}
           <Summary q={q.data || {}} />
-          <div className="inline">
-            <input aria-label="Coupon" placeholder="Coupon" value={code} onChange={(e) => setCode(e.target.value)} />
+          <FreeShippingNudge
+            q={q.data || {}}
+            threshold={method === "STANDARD" ? opts.data?.freeShippingThreshold : 0}
+          />
+          <div className="inline coupon">
+            <input
+              aria-label="Coupon"
+              placeholder="Coupon"
+              autoCapitalize="characters"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
             <button
               onClick={() =>
                 a.run(async () => {
