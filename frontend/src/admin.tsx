@@ -2,7 +2,7 @@ import { Campaigns } from "./marketing";
 import { useState } from "react";
 import { Link, Routes, Route, useLocation, useNavigate, useParams } from "react-router-dom";
 import { client, downloadDocument, api, rupees, update, useApi, useStore, statusLabel, shortId, uuid } from "./api";
-import { Feedback, Heading, useAction } from "./ui";
+import { Feedback, Heading, useAction, useDebounced } from "./ui";
 import { StatusPage } from "./routes/guards";
 import type { Category, Id, Order, Page, Product, Options, Variant } from "./types";
 type Row = Record<string, string | number | boolean | null>;
@@ -212,12 +212,14 @@ function ProductRoute() {
     nav = useNavigate(),
     cats = useApi<Category[]>("/admin/categories"),
     product = useApi<Product>("/admin/products/" + id, !!id);
-  if (id && !product.data) return <Feedback error={product.error} />;
+  // Wait for the categories too: a select rendered before its options falls back to the first one,
+  // and saving would then silently move the product to that category.
+  if (!cats.data || (id && !product.data)) return <Feedback error={product.error || cats.error} />;
   return (
     <ProductEditor
       key={id || "new"}
       product={product.data || null}
-      cats={cats.data || []}
+      cats={cats.data}
       close={() => nav("/admin/products")}
     />
   );
@@ -593,10 +595,12 @@ function Products({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
     [collection, setCollection] = useState(""),
     [stock, setStock] = useState(""),
     [sort, setSort] = useState("newest"),
+    term = useDebounced(query),
     q = useApi<Page<Product>>(
       "/admin/products?" +
-        new URLSearchParams({ limit: "24", q: query, status, category, collection, stock, sort, page: String(page) }),
+        new URLSearchParams({ limit: "24", q: term, status, category, collection, stock, sort, page: String(page) }),
       !categoriesOnly,
+      true,
     ),
     collections = useApi<Category[]>("/admin/collections", !categoriesOnly),
     cats = useApi<Category[]>("/admin/categories"),
@@ -1122,7 +1126,12 @@ function Orders() {
     [page, setPage] = useState(0),
     { id = "" } = useParams(),
     nav = useNavigate(),
-    rows = useApi<Page<Order>>("/admin/orders?" + new URLSearchParams({ q, page: String(page), ...filters })),
+    term = useDebounced(q),
+    rows = useApi<Page<Order>>(
+      "/admin/orders?" + new URLSearchParams({ q: term, page: String(page), ...filters }),
+      true,
+      true,
+    ),
     detail = useApi<Order>("/admin/orders/" + id, !!id),
     a = useAction();
   return (
@@ -1559,7 +1568,8 @@ function Customers() {
     details = useApi<Row>("/admin/customers/" + id, !!id),
     selected = details.data,
     [page, setPage] = useState(0),
-    q = useApi<Row[]>("/admin/customers?q=" + encodeURIComponent(term) + "&page=" + page),
+    settled = useDebounced(term),
+    q = useApi<Row[]>("/admin/customers?q=" + encodeURIComponent(settled) + "&page=" + page, true, true),
     orders = useApi<Page<Order>>("/admin/customers/" + selected?.id + "/orders", !!selected),
     a = useAction();
   return (
@@ -1799,7 +1809,14 @@ function CollectionsEditor() {
               featured: f.has("featured"),
               startsOn: f.get("startsOn") || null,
               endsOn: f.get("endsOn") || null,
-              products: f.getAll("products").map(Number),
+              products: [
+                ...f.getAll("products").map(Number),
+                // Members beyond the products listed below have no checkbox; keep them.
+                ...String(edit?.products ?? "")
+                  .split(",")
+                  .filter((member) => member && !products.data?.items.some((item) => String(item.id) === member))
+                  .map(Number),
+              ],
             });
             form.reset();
             setEdit(null);

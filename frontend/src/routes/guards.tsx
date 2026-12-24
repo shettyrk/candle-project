@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { initializeSession, useStore } from "../api";
+import type { Auth } from "../types";
 export function SessionBoundary({ children }: { children: ReactNode }) {
   const [phase, set] = useState("loading"),
     [attempt, retry] = useState(0);
@@ -76,9 +77,16 @@ export function CustomerRoute() {
   const auth = useStore((s) => s.auth);
   return auth?.roles.includes("ADMIN") ? <Navigate replace to="/admin/dashboard" /> : <ProtectedRoute />;
 }
+/** Where to go after signing in: the page in `?next=` when it is one of ours, otherwise the role's home. */
+export function landingPage(auth: Auth, search: string) {
+  if (auth.roles.includes("ADMIN")) return "/admin/dashboard";
+  const next = new URLSearchParams(search).get("next") || "";
+  return /^\/(checkout|account(?:\/[a-z0-9-]+)*)$/i.test(next) ? next : "/account";
+}
 export function RoleBasedRedirect() {
-  const auth = useStore((s) => s.auth);
-  return <Navigate replace to={auth?.roles.includes("ADMIN") ? "/admin/dashboard" : auth ? "/account" : "/login"} />;
+  const auth = useStore((s) => s.auth),
+    { search } = useLocation();
+  return <Navigate replace to={auth ? landingPage(auth, search) : "/login"} />;
 }
 export function GuestRoute({ admin = false }: { admin?: boolean }) {
   const auth = useStore((s) => s.auth);

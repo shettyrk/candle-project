@@ -1,19 +1,34 @@
 import { SubscriptionLink } from "./marketing";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Route, Outlet, Navigate, Routes, useLocation, useNavigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Link,
+  Route,
+  Outlet,
+  Navigate,
+  Routes,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Flame, Search, Heart, UserRound, ShoppingBag, Menu, X, Truck, Leaf, Gift, Sparkles } from "lucide-react";
 import { api, client, useApi, useStore } from "./api";
-import { Card, Feedback, Skeleton, useAction } from "./ui";
+import { Card, ErrorBoundary, Feedback, Skeleton, useAction } from "./ui";
 import type { Cart, Page, Product, Category, Options } from "./types";
-import { Shop, Detail, Wishlist, Bag, Checkout, OrderView } from "./shop";
-import { Account, Access, Info } from "./pages";
+import { Shop, Detail, Wishlist, Bag } from "./shop";
 import { AdminLayout } from "./layouts/AdminLayout";
 import { SessionBoundary, GuestRoute, CustomerRoute, AdminRoute, StatusPage } from "./routes/guards";
 import "./admin.css";
-const Admin = React.lazy(() => import("./admin").then((m) => ({ default: m.Admin })));
 import "./style.css";
+// Loaded on demand: most visits only browse, so the first download leaves these out.
+const Admin = React.lazy(() => import("./admin").then((m) => ({ default: m.Admin })));
+const Checkout = React.lazy(() => import("./checkout").then((m) => ({ default: m.Checkout })));
+const OrderView = React.lazy(() => import("./checkout").then((m) => ({ default: m.OrderView })));
+const Account = React.lazy(() => import("./pages").then((m) => ({ default: m.Account })));
+const Access = React.lazy(() => import("./pages").then((m) => ({ default: m.Access })));
+const Info = React.lazy(() => import("./pages").then((m) => ({ default: m.Info })));
 
 function CollectionList() {
   const rows = useApi<(Category & { description: string; banner?: string })[]>("/collections");
@@ -87,6 +102,8 @@ export function CustomerLayout() {
     [search, setSearch] = useState(false),
     nav = useNavigate(),
     loc = useLocation(),
+    navigation = useNavigationType(),
+    lastPath = useRef(""),
     studio = useApi<{ announcement: string }>("/studio"),
     bag = useApi<Cart>("/cart"),
     notice = useStore((s) => s.message),
@@ -95,7 +112,9 @@ export function CustomerLayout() {
   useEffect(() => {
     setMenu(false);
     setSearch(false);
-    window.scrollTo(0, 0);
+    // Filtering a list rewrites the query string in place; keep the reader where they are.
+    if (loc.pathname !== lastPath.current || navigation !== "REPLACE") window.scrollTo(0, 0);
+    lastPath.current = loc.pathname;
     if (!loc.pathname.startsWith("/products/")) document.title = "Glow & Wick | Handcrafted Candles";
   }, [loc.pathname, loc.search]);
   useEffect(() => {
@@ -163,7 +182,17 @@ export function CustomerLayout() {
         </form>
       )}
       <main id="content">
-        <Outlet />
+        <ErrorBoundary page={loc.pathname}>
+          <React.Suspense
+            fallback={
+              <section className="section" role="status">
+                Loading page…
+              </section>
+            }
+          >
+            <Outlet />
+          </React.Suspense>
+        </ErrorBoundary>
       </main>
       <Footer />
       {notice && (
@@ -398,58 +427,60 @@ function Footer() {
 }
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <QueryClientProvider client={client}>
-      <BrowserRouter>
-        <SessionBoundary>
-          <React.Suspense fallback={<p role="status">Loading workspace…</p>}>
-            <Routes>
-              <Route element={<GuestRoute admin />}>
-                <Route path="/admin/login" element={<Access mode="login" admin />} />
-              </Route>
-              <Route element={<AdminRoute />}>
-                <Route path="/admin" element={<AdminLayout />}>
-                  <Route index element={<Navigate replace to="dashboard" />} />
-                  <Route path="*" element={<Admin />} />
+    <ErrorBoundary>
+      <QueryClientProvider client={client}>
+        <BrowserRouter>
+          <SessionBoundary>
+            <React.Suspense fallback={<p role="status">Loading workspace…</p>}>
+              <Routes>
+                <Route element={<GuestRoute admin />}>
+                  <Route path="/admin/login" element={<Access mode="login" admin />} />
                 </Route>
-              </Route>
-              <Route element={<CustomerLayout />}>
-                <Route index element={<Home />} />
-                <Route path="shop" element={<Shop />} />
-                <Route path="search" element={<Shop />} />
-                <Route path="collections" element={<CollectionList />} />
-                <Route path="collections/:slug" element={<Shop />} />
-                <Route path="track-order" element={<Tracking />} />
-                <Route path="products/:slug" element={<Detail />} />
-                <Route path="cart" element={<Bag />} />
-                <Route path="wishlist" element={<Wishlist />} />
-                <Route path="checkout" element={<Checkout />} />
-                <Route path="orders/:id" element={<OrderView />} />
-                <Route path="order-confirmation/:id" element={<OrderView />} />
-                <Route element={<CustomerRoute />}>
-                  <Route path="account" element={<Account />} />
-                  <Route path="account/orders/:id" element={<OrderView />} />
-                  {["preferences", "profile", "addresses", "orders", "security", "reviews", "returns"].map((p) => (
-                    <Route key={p} path={"account/" + p} element={<Account key={p} />} />
-                  ))}
+                <Route element={<AdminRoute />}>
+                  <Route path="/admin" element={<AdminLayout />}>
+                    <Route index element={<Navigate replace to="dashboard" />} />
+                    <Route path="*" element={<Admin />} />
+                  </Route>
                 </Route>
-                <Route element={<GuestRoute />}>
-                  {["login", "register"].map((p) => (
+                <Route element={<CustomerLayout />}>
+                  <Route index element={<Home />} />
+                  <Route path="shop" element={<Shop />} />
+                  <Route path="search" element={<Shop />} />
+                  <Route path="collections" element={<CollectionList />} />
+                  <Route path="collections/:slug" element={<Shop />} />
+                  <Route path="track-order" element={<Tracking />} />
+                  <Route path="products/:slug" element={<Detail />} />
+                  <Route path="cart" element={<Bag />} />
+                  <Route path="wishlist" element={<Wishlist />} />
+                  <Route path="checkout" element={<Checkout />} />
+                  <Route path="orders/:id" element={<OrderView />} />
+                  <Route path="order-confirmation/:id" element={<OrderView />} />
+                  <Route element={<CustomerRoute />}>
+                    <Route path="account" element={<Account />} />
+                    <Route path="account/orders/:id" element={<OrderView />} />
+                    {["preferences", "profile", "addresses", "orders", "security", "reviews", "returns"].map((p) => (
+                      <Route key={p} path={"account/" + p} element={<Account key={p} />} />
+                    ))}
+                  </Route>
+                  <Route element={<GuestRoute />}>
+                    {["login", "register"].map((p) => (
+                      <Route key={p} path={p} element={<Access mode={p} />} />
+                    ))}
+                  </Route>
+                  {["forgot-password", "reset-password"].map((p) => (
                     <Route key={p} path={p} element={<Access mode={p} />} />
                   ))}
+                  <Route path="forbidden" element={<StatusPage status={403} />} />
+                  <Route path="unauthorized" element={<StatusPage status={401} />} />
+                  <Route path="newsletter/:action" element={<SubscriptionLink />} />
+                  <Route path=":page" element={<Info />} />
+                  <Route path="*" element={<StatusPage status={404} />} />
                 </Route>
-                {["forgot-password", "reset-password"].map((p) => (
-                  <Route key={p} path={p} element={<Access mode={p} />} />
-                ))}
-                <Route path="forbidden" element={<StatusPage status={403} />} />
-                <Route path="unauthorized" element={<StatusPage status={401} />} />
-                <Route path="newsletter/:action" element={<SubscriptionLink />} />
-                <Route path=":page" element={<Info />} />
-                <Route path="*" element={<StatusPage status={404} />} />
-              </Route>
-            </Routes>
-          </React.Suspense>
-        </SessionBoundary>
-      </BrowserRouter>
-    </QueryClientProvider>
+              </Routes>
+            </React.Suspense>
+          </SessionBoundary>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   </React.StrictMode>,
 );

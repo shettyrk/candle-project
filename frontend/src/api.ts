@@ -1,10 +1,16 @@
 import { create } from "zustand";
-import { QueryClient, useQuery } from "@tanstack/react-query";
+import { QueryClient, keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Auth } from "./types";
 const guestKey = "glow-guest",
   hint = "gw-session";
 export const client = new QueryClient({
-  defaultOptions: { queries: { retry: 1, staleTime: 20000 } },
+  defaultOptions: {
+    queries: {
+      staleTime: 20000,
+      // A 4xx answer will not change on a second try; retrying only delays the message.
+      retry: (failures, error) => failures < 1 && !(error instanceof ApiError && error.status < 500),
+    },
+  },
 });
 export const useStore = create<{
   auth: Auth | null;
@@ -102,17 +108,24 @@ export async function api<T>(
     );
   return value as T;
 }
-export function useApi<T>(path: string, enabled = true) {
+/** Set `keep` on searchable lists to leave the current rows on screen while the next ones load. */
+export function useApi<T>(path: string, enabled = true, keep = false) {
   const auth = useStore((s) => s.auth);
   return useQuery({
     queryKey: [path, auth?.email ?? "guest"],
     queryFn: () => api<T>(path),
     enabled,
+    placeholderData: keep ? keepPreviousData : undefined,
   });
 }
+/** Bag and wishlist writes change nothing else on screen, so only their own queries reload. */
+const scopes = ["/cart", "/wishlist"];
 export async function update<T>(path: string, method: string, body?: unknown) {
   const result = await api<T>(path, method, body);
-  await client.invalidateQueries();
+  const scope = scopes.find((s) => path === s || path.startsWith(s + "/"));
+  await client.invalidateQueries(
+    scope ? { predicate: (query) => String(query.queryKey[0]).startsWith(scope) } : undefined,
+  );
   return result;
 }
 export const rupees = (n: number | string | undefined) =>

@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1")
 @Transactional
 public class Auth {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Auth.class);
     private final Identities users;
     private final JdbcTemplate db;
     private final BCryptPasswordEncoder hash;
@@ -200,7 +201,12 @@ public class Auth {
             m.setTo(u.email);
             m.setSubject("Reset your Glow & Wick password");
             m.setText(origin + "/reset-password?token=" + raw);
-            mail.send(m);
+            try {
+                mail.send(m);
+            } catch (MailException failure) {
+                // Answer as for an unknown address: an error here would reveal that the account exists.
+                log.error("Password reset email could not be sent", failure);
+            }
         });
     }
 

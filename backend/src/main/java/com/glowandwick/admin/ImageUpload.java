@@ -65,11 +65,22 @@ class ImageUpload {
                 base.equals("/images") ? "/images/upload-" + id + ".png" : base.replaceAll("/$", "") + "/" + key);
     }
 
+    private volatile MinioClient storage;
+
+    /** Shared so image requests reuse one HTTP connection pool instead of opening a new one each time. */
     private MinioClient client() {
-        return MinioClient.builder()
-                .endpoint(endpoint)
-                .credentials(access, secret)
-                .build();
+        var current = storage;
+        if (current == null) {
+            synchronized (this) {
+                current = storage;
+                if (current == null)
+                    storage = current = MinioClient.builder()
+                            .endpoint(endpoint)
+                            .credentials(access, secret)
+                            .build();
+            }
+        }
+        return current;
     }
 
     @GetMapping(value = "/api/v1/media/{id}.png", produces = "image/png")

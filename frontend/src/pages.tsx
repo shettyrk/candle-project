@@ -1,10 +1,10 @@
 import { Preferences } from "./marketing";
-import { StatusPage } from "./routes/guards";
+import { StatusPage, landingPage } from "./routes/guards";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useLocation, NavLink, useSearchParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { ApiError, logoutSession, api, client, rupees, update, useApi, useStore, statusLabel, shortId } from "./api";
-import { AddressFields, readAddress } from "./shop";
+import { AddressFields, readAddress } from "./address";
 import { Heading, Feedback, useAction } from "./ui";
 import type { Address, Auth, Order, Page } from "./types";
 export function Access({ mode, admin = false }: { mode: string; admin?: boolean }) {
@@ -58,15 +58,7 @@ export function Access({ mode, admin = false }: { mode: string; admin?: boolean 
               }
               client.clear();
               setAuth(user);
-              const next = params.get("next") || "";
-              nav(
-                user.roles.includes("ADMIN")
-                  ? "/admin/dashboard"
-                  : /^\/(checkout|account(?:\/[a-z0-9-]+)*)$/i.test(next)
-                    ? next
-                    : "/account",
-                { replace: true },
-              );
+              nav(landingPage(user, "?" + params), { replace: true });
             },
             forgot ? "If an account exists, check your email." : undefined,
           ),
