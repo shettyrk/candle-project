@@ -53,7 +53,11 @@ with sync_playwright() as p, p.chromium.launch() as browser:
     expect(page).to_have_url(base+"/admin/products")
     assert page.request.get(base+"/api/v1/products?q="+marker).json()["total"]==0
     page.get_by_label("Search products").fill(marker)
-    page.get_by_role("button",name="Edit",exact=True).click()
+    # The previous rows stay on screen until the search returns.
+    rows=page.locator(".admin-row")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text(marker)
+    rows.get_by_role("button",name="Edit",exact=True).click()
     form=page.locator("form.panel")
     form.locator("select[name=status]").select_option("ACTIVE")
     form.get_by_role("button",name="Save product").click()
