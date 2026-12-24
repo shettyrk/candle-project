@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.Duration;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1")
 public class Studio {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(Studio.class);
+    private static final String CACHE_KEY = "store:studio";
     private final JdbcTemplate db;
     private final StringRedisTemplate cache;
     private final ObjectMapper json;
@@ -46,12 +49,24 @@ public class Studio {
 
     @GetMapping("/studio")
     Object studio() throws Exception {
-        String key = "store:studio";
-        String value = cache.opsForValue().get(key);
-        if (value != null) return json.readTree(value);
-        var settings = db.queryForMap("select " + PUBLIC_FIELDS + " from studio_settings where id=1");
-        cache.opsForValue().set(key, json.writeValueAsString(settings), Duration.ofMinutes(2));
+        try {
+            String value = cache.opsForValue().get(CACHE_KEY);
+            if (value != null) return json.readTree(value);
+        } catch (DataAccessException unavailable) {
+            log.warn("Studio cache unavailable, reading settings from the database");
+            return publicSettings();
+        }
+        var settings = publicSettings();
+        try {
+            cache.opsForValue().set(CACHE_KEY, json.writeValueAsString(settings), Duration.ofMinutes(2));
+        } catch (DataAccessException unavailable) {
+            log.warn("Studio cache unavailable, settings were not cached");
+        }
         return settings;
+    }
+
+    private java.util.Map<String, Object> publicSettings() {
+        return db.queryForMap("select " + PUBLIC_FIELDS + " from studio_settings where id=1");
     }
 
     @GetMapping("/admin/studio")
@@ -77,7 +92,11 @@ public class Studio {
                 s.footerCopy,
                 s.instagramUrl,
                 s.logoUrl);
-        cache.delete("store:studio");
+        try {
+            cache.delete(CACHE_KEY);
+        } catch (DataAccessException unavailable) {
+            log.warn("Studio cache unavailable, saved settings may take two minutes to appear");
+        }
     }
 
     @GetMapping("/testimonials")

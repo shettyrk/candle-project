@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Bell, ChevronRight, ExternalLink, Flame, Menu, Search, UserRound } from "lucide-react";
 import { logoutSession, useApi, useStore } from "../api";
-import { useAction, Feedback } from "../ui";
+import { ErrorBoundary, useAction, Feedback } from "../ui";
 const groups = [
   ["Workspace", ["dashboard", "analytics", "reports"]],
   ["Commerce", ["orders", "products", "categories", "collections", "inventory", "payments", "refunds", "shipments"]],
@@ -174,7 +174,9 @@ export function AdminLayout() {
               </span>
             ))}
           </nav>
-          <Outlet />
+          <ErrorBoundary page={loc.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
       {notice && (

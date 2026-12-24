@@ -1,6 +1,8 @@
 package com.glowandwick.auth;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 import com.glowandwick.security.Owner;
@@ -16,6 +18,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -76,6 +79,28 @@ class AuthenticationWorkflowTest {
                 () -> auth.refresh(new Auth.Refresh((String) rotated.get("refreshToken"))));
         assertEquals(
                 email, auth.login(new Auth.Login(email, "example-pass-123")).get("email"));
+    }
+
+    @Test
+    void failedResetEmailAnswersLikeAnUnknownAddress() {
+        String email = UUID.randomUUID() + "@example.test";
+        auth.register(new Auth.Register(email, "original-pass-123", "Buyer"));
+        doThrow(new MailSendException("SMTP down")).when(mail).send(any(SimpleMailMessage.class));
+        assertDoesNotThrow(() -> auth.forgot(new Auth.EmailInput(email)));
+        assertDoesNotThrow(() -> auth.forgot(new Auth.EmailInput("nobody-" + email)));
+    }
+
+    @Test
+    void purgeRemovesOnlyExpiredTokens() {
+        String email = UUID.randomUUID() + "@example.test";
+        var live = auth.register(new Auth.Register(email, "original-pass-123", "Buyer"));
+        var stale = auth.login(new Auth.Login(email, "original-pass-123"));
+        db.update(
+                "update auth_tokens set expires_at=? where token_hash=?",
+                java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(60)),
+                Tokens.digest((String) stale.get("refreshToken")));
+        assertEquals(1, new ExpiredTokens(db).purge());
+        assertDoesNotThrow(() -> auth.refresh(new Auth.Refresh((String) live.get("refreshToken"))));
     }
 
     @Test

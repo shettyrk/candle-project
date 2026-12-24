@@ -63,11 +63,14 @@ public class CheckoutService implements CheckoutOperations {
 
     private record Promotion(Long id, BigDecimal discount, boolean freeShipping) {}
 
-    private Promotion promotion(String key, String code, BigDecimal subtotal, List<Map<String, Object>> lines) {
+    /** {@code claim} locks the coupon row so its usage limits hold at checkout. Quotes only read it. */
+    private Promotion promotion(
+            String key, String code, BigDecimal subtotal, List<Map<String, Object>> lines, boolean claim) {
         if (code == null || code.isBlank()) return new Promotion(null, BigDecimal.ZERO, false);
         var coupon = db
                 .queryForList(
-                        "select * from coupons where code=? and active and (starts_at is null or starts_at<=now()) and (expires_at is null or expires_at>now()) for update",
+                        "select * from coupons where code=? and active and (starts_at is null or starts_at<=now()) and (expires_at is null or expires_at>now())"
+                                + (claim ? " for update" : ""),
                         code.strip().toUpperCase(Locale.ROOT))
                 .stream()
                 .findFirst()
@@ -125,12 +128,18 @@ public class CheckoutService implements CheckoutOperations {
 
     private record Priced(Quote quote, Long coupon) {}
 
-    private Priced price(String key, List<Map<String, Object>> lines, String code, String delivery, boolean giftWrap) {
+    private Priced price(
+            String key,
+            List<Map<String, Object>> lines,
+            String code,
+            String delivery,
+            boolean giftWrap,
+            boolean claim) {
         if (!Set.of("STANDARD", "EXPRESS").contains(delivery))
             throw new ResponseStatusException(BAD_REQUEST, "Unknown delivery method");
         var options = options();
         var subtotal = lines.stream().map(CheckoutService::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        var promo = promotion(key, code, subtotal, lines);
+        var promo = promotion(key, code, subtotal, lines, claim);
         var net = subtotal.subtract(promo.discount);
         BigDecimal shipping = promo.freeShipping || lines.isEmpty()
                 ? BigDecimal.ZERO
@@ -157,7 +166,7 @@ public class CheckoutService implements CheckoutOperations {
     }
 
     public Quote quote(String key, String code, String delivery, boolean giftWrap) {
-        return price(key, carts.lines(key), code, delivery, giftWrap).quote;
+        return price(key, carts.lines(key), code, delivery, giftWrap, false).quote;
     }
 
     private String json(Object value) {
@@ -183,7 +192,7 @@ public class CheckoutService implements CheckoutOperations {
             throw new ResponseStatusException(UNPROCESSABLE_ENTITY, "Delivery is unavailable for this PIN code");
         var rows = carts.lines(key);
         if (rows.isEmpty()) throw new ResponseStatusException(CONFLICT, "Your bag is empty");
-        var priced = price(key, rows, input.couponCode(), input.deliveryMethod(), input.giftWrap());
+        var priced = price(key, rows, input.couponCode(), input.deliveryMethod(), input.giftWrap(), true);
         var q = priced.quote;
         boolean cod = input.paymentMethod().equals("COD");
         if (cod && !options().codEnabled())

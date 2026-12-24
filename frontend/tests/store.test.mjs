@@ -23,7 +23,7 @@ before(async () => {
   const built = await build({
     stdin: {
       contents:
-        "export { Quantity } from './src/ui';export {Summary,FreeShippingNudge,readAddress} from './src/shop';export {addressSchema} from './src/validation';export {api,useStore,initializeSession} from './src/api';export {AdminRoute,CustomerRoute,GuestRoute,RoleBasedRedirect} from './src/routes/guards'",
+        "export { Quantity } from './src/ui';export {Summary,FreeShippingNudge} from './src/shop';export {readAddress} from './src/address';export {addressSchema} from './src/validation';export {api,useStore,initializeSession} from './src/api';export {landingPage,AdminRoute,CustomerRoute,GuestRoute,RoleBasedRedirect} from './src/routes/guards'",
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -73,6 +73,19 @@ test("validates shipping and independent billing fields", () => {
   const f = new FormData();
   for (const [k, v] of Object.entries(address)) f.set("bill-" + k, v);
   assert.deepEqual(application.readAddress(f, "bill-"), address);
+});
+test("an invalid address reports a readable message instead of validation JSON", () => {
+  const f = new FormData();
+  const address = { name: "A", phone: "9876543210", line1: "1 Road", city: "Pune", state: "MH", pin: "12" };
+  for (const [k, v] of Object.entries(address)) {
+    f.set(k, v);
+    f.set("bill-" + k, v);
+  }
+  assert.throws(() => application.readAddress(f), { message: "Enter a six-digit PIN" });
+  assert.throws(() => application.readAddress(f, "bill-"), { message: "Billing address: Enter a six-digit PIN" });
+  f.set("pin", "411001");
+  f.set("city", "  ");
+  assert.throws(() => application.readAddress(f), { message: "Enter the city" });
 });
 test("checkout summary displays totals returned by server", () => {
   const html = renderToStaticMarkup(
@@ -151,6 +164,12 @@ test("admin guard redirects anonymous users and renders forbidden for customers"
 test("guest login redirects a signed-in administrator and customer to their respective portals", async () => {
   assert.equal(await guarded(application.GuestRoute, "ADMIN", "/login"), "/admin/dashboard");
   assert.equal(await guarded(application.GuestRoute, "CUSTOMER", "/login"), "/account");
+});
+test("signing in returns to the requested page but never to an outside address", () => {
+  const customer = { roles: ["CUSTOMER"] };
+  assert.equal(application.landingPage(customer, "?next=/checkout"), "/checkout");
+  assert.equal(application.landingPage(customer, "?next=//evil.example"), "/account");
+  assert.equal(application.landingPage({ roles: ["ADMIN"] }, "?next=/checkout"), "/admin/dashboard");
 });
 test("reload rotates the cookie and reads identity from the authenticated endpoint", async () => {
   localStorage.setItem("gw-session", "1");

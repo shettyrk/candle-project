@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import { Heart, Plus, Star, Minus } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { rupees, update, useApi, useStore } from "./api";
@@ -26,6 +26,38 @@ export function useAction() {
       }
     },
   };
+}
+/** The value once it has stopped changing for `ms`, for search boxes that query the server. */
+export function useDebounced<T>(value: T, ms = 250) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(id);
+  }, [value, ms]);
+  return settled;
+}
+/**
+ * Shows a message when a page crashes or its code cannot be downloaded (for example after a release
+ * replaced the files) instead of a blank screen. Moving to another page clears it.
+ */
+export class ErrorBoundary extends Component<{ children: ReactNode; page?: string }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidUpdate(previous: { page?: string }) {
+    if (this.state.failed && previous.page !== this.props.page) this.setState({ failed: false });
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section className="access-state" role="alert">
+        <h1>This page could not be loaded</h1>
+        <p>Reload to try again. Your bag is saved.</p>
+        <button onClick={() => window.location.reload()}>Reload</button>
+      </section>
+    );
+  }
 }
 export function Feedback({ error }: { error: unknown }) {
   return error ? (
