@@ -23,7 +23,7 @@ env:
   JAVA_VERSION: '21'
   NODE_VERSION: '24'
   COMPOSE: docker compose -f compose.yaml -f compose.storage.yaml
-  # Docker builds fetch Maven dependencies from Google's Central mirror:
+  # The backend job and Docker builds fetch Maven dependencies from Google's Central mirror:
   # Maven Central rate-limits GitHub-hosted runners (HTTP 429).
   MAVEN_MIRROR: https://maven-central.storage-download.googleapis.com/maven2
 
@@ -52,6 +52,10 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
+      - name: Use the Maven Central mirror
+        # The id stays `central` so Maven accepts files cached from Central itself.
+        run: |
+          printf '<settings><mirrors><mirror><id>central</id><mirrorOf>central</mirrorOf><url>%s</url></mirror></mirrors></settings>' "$MAVEN_MIRROR" > "$RUNNER_TEMP/maven-settings.xml"
       - name: Verify backend against disposable services
         env:
           GLOW_DISPOSABLE_TEST_STORE: 'true'
@@ -59,7 +63,7 @@ jobs:
           DB_PASSWORD: ci-store
           REDIS_PORT: ${{ job.services.redis.ports[6379] }}
           JWT_SECRET: disposable-ci-test-secret-for-store-verification
-        run: mvn -B -ntp -f backend/pom.xml '-Dtest=*Test,ProvisionedStoreIT,!StoreIntegrationTest' verify
+        run: mvn -B -ntp -s "$RUNNER_TEMP/maven-settings.xml" -f backend/pom.xml '-Dtest=*Test,ProvisionedStoreIT,!StoreIntegrationTest' verify
       - name: Require integration tests to execute
         run: python3 -c "import xml.etree.ElementTree as E; r=E.parse('backend/target/surefire-reports/TEST-com.glowandwick.ProvisionedStoreIT.xml').getroot(); assert int(r.get('tests'))>=10 and r.get('skipped')=='0'"
       - name: Upload test reports
